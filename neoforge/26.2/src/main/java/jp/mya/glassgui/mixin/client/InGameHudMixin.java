@@ -60,7 +60,7 @@ public abstract class InGameHudMixin {
         }
 
         // A container GUI has its own hotbar; hide the HUD one so the two never overlap.
-        if (this.minecraft.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+        if (this.minecraft.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
             ci.cancel();
             return;
         }

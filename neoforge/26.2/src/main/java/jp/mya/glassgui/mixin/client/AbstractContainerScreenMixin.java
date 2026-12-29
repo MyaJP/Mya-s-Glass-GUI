@@ -103,7 +103,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$renderBatchBlobs(context);
     }
 
-    // One thin recessed plate per slot group, rendered by the shader (not glass).
+    // One glass plate per slot group, slightly smaller than the panel padding (hugs the item area).
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$extractSlotPlates(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
@@ -111,10 +111,12 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
         for (int[] group : mya_glass_gui$getSlotGroups()) {
+            int w = group[2] - group[0] - 2;
+            int h = group[3] - group[1] - 2;
             ReGlassApi.create(context)
-                    .dimensions(this.leftPos + group[0] - 1, this.topPos + group[1] - 1, group[2] - group[0], group[3] - group[1])
-                    .cornerRadius(0f)
-                    .style(WidgetStyle.create().well().layer(3).smoothing(0f).shadowColor(0x000000, 0f))
+                    .dimensions(this.leftPos + group[0], this.topPos + group[1], w, h)
+                    .cornerRadius(Math.min(6f, Math.min(w, h) * 0.3f))
+                    .style(WidgetStyle.create().layer(2))
                     .screenSpace()
                     .render();
         }

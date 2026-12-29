@@ -329,7 +329,7 @@ void main() {
                 float blackBand = 1.0 - smoothstep(0.9, 1.4, d);
                 float whiteIn = smoothstep(0.9, 1.4, d);
                 float thin = exp(-max(d - 1.0, 0.0) / 1.1) * whiteIn;
-                float lightAmt = clamp(0.6 * hz * hz * topBias * thin, 0.0, 0.75);
+                float lightAmt = clamp(0.8 * hz * hz * topBias * thin, 0.0, 0.9);
                 outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
                 outColor.rgb *= 1.0 - 0.94 * vt * vt * blackBand; // almost pure black, 1px, on the vertical edges
             }

@@ -103,36 +103,20 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$renderBatchBlobs(context);
     }
 
-    // Thin recessed wells under the slots, rendered by the shader (one element per horizontal run of slots).
+    // One thin recessed plate per slot group, rendered by the shader (not glass).
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
-    private void mya_glass_gui$extractSlotWells(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void mya_glass_gui$extractSlotPlates(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
         if (!cfg.features.enableRedesign || !cfg.features.containers) {
             return;
         }
-        List<Slot> slots = new ArrayList<>();
-        for (Slot slot : this.menu.slots) {
-            if (slot.isActive()) {
-                slots.add(slot);
-            }
-        }
-        slots.sort(Comparator.comparingInt((Slot s) -> s.y).thenComparingInt(s -> s.x));
-        int i = 0;
-        while (i < slots.size()) {
-            Slot first = slots.get(i);
-            int n = 1;
-            while (i + n < slots.size()
-                    && slots.get(i + n).y == first.y
-                    && slots.get(i + n).x == first.x + 18 * n) {
-                n++;
-            }
+        for (int[] group : mya_glass_gui$getSlotGroups()) {
             ReGlassApi.create(context)
-                    .dimensions(this.leftPos + first.x - 1, this.topPos + first.y - 1, n * 18, 18)
+                    .dimensions(this.leftPos + group[0] - 1, this.topPos + group[1] - 1, group[2] - group[0], group[3] - group[1])
                     .cornerRadius(0f)
                     .style(WidgetStyle.create().well().layer(3).smoothing(0f).shadowColor(0x000000, 0f))
                     .screenSpace()
                     .render();
-            i += n;
         }
     }
 

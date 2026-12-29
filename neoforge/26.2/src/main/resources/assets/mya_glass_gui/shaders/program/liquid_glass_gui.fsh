@@ -79,8 +79,8 @@ vec3 sdgBox(in vec2 p, in vec2 b, vec4 ra) {
     return vec3(dist, s * n);
 }
 
-float wellSdf(vec2 p, float halfSize, float r) {
-    vec2 q = abs(p) - vec2(halfSize - r);
+float wellSdf(vec2 p, vec2 halfSize, float r) {
+    vec2 q = abs(p) - (halfSize - vec2(r));
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
@@ -262,32 +262,26 @@ void main() {
             int idx = f.index;
             if (idx < 0) continue;
 
-            // Slot wells (not glass): a row of thin recessed cells, smooth and resolution-independent.
+            // Slot plate (not glass): one thin recessed plate per slot group, smooth and resolution-independent.
             if (Smoothings[idx].y > 0.5) {
-                float pitch = Smoothings[idx].z;
-                float halfSize = Smoothings[idx].w;
                 vec4 wr = Rects[idx];
-                vec2 lp = coord - wr.xy;
-                float cell = floor(lp.x / pitch);
-                float cells = floor(wr.z / pitch + 0.5);
-                if (cell >= 0.0 && cell < cells) {
-                    float u = pitch / 18.0;
-                    vec2 pc = lp - vec2((cell + 0.5) * pitch, 0.5 * wr.w);
-                    float rr0 = 3.0 * u;
-                    float dwell = wellSdf(pc, halfSize, rr0);
-                    float cov = clamp(0.5 - dwell, 0.0, 1.0);
-                    if (cov > 0.0) {
-                        vec2 gr = vec2(wellSdf(pc + vec2(1.0, 0.0), halfSize, rr0) - wellSdf(pc - vec2(1.0, 0.0), halfSize, rr0),
-                                       wellSdf(pc + vec2(0.0, 1.0), halfSize, rr0) - wellSdf(pc - vec2(0.0, 1.0), halfSize, rr0));
-                        vec2 wn = gr / max(length(gr), 1e-4);
-                        float depth = max(-dwell, 0.0);
-                        vec3 wc = currentColor * (1.0 - 0.13);
-                        float topShade = clamp(wn.y, 0.0, 1.0) * exp(-depth / (0.6 * u)) * 0.16;
-                        float botLight = clamp(-wn.y, 0.0, 1.0) * exp(-depth / (0.5 * u)) * 0.20;
-                        wc = mix(wc, vec3(0.0), topShade);
-                        wc = mix(wc, vec3(1.0), botLight);
-                        currentColor = mix(currentColor, wc, cov);
-                    }
+                float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
+                vec2 hs = 0.5 * wr.zw;
+                vec2 pc = coord - wr.xy - hs;
+                float rr0 = min(6.0 * u, min(hs.x, hs.y));
+                float dwell = wellSdf(pc, hs, rr0);
+                float cov = clamp(0.5 - dwell, 0.0, 1.0);
+                if (cov > 0.0) {
+                    vec2 gr = vec2(wellSdf(pc + vec2(1.0, 0.0), hs, rr0) - wellSdf(pc - vec2(1.0, 0.0), hs, rr0),
+                                   wellSdf(pc + vec2(0.0, 1.0), hs, rr0) - wellSdf(pc - vec2(0.0, 1.0), hs, rr0));
+                    vec2 wn = gr / max(length(gr), 1e-4);
+                    float depth = max(-dwell, 0.0);
+                    vec3 wc = currentColor * (1.0 - 0.13);
+                    float topShade = clamp(wn.y, 0.0, 1.0) * exp(-depth / (0.6 * u)) * 0.16;
+                    float botLight = clamp(-wn.y, 0.0, 1.0) * exp(-depth / (0.5 * u)) * 0.20;
+                    wc = mix(wc, vec3(0.0), topShade);
+                    wc = mix(wc, vec3(1.0), botLight);
+                    currentColor = mix(currentColor, wc, cov);
                 }
                 continue;
             }

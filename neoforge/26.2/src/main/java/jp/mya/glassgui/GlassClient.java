@@ -42,7 +42,7 @@ public final class GlassClient {
     }
 
     private static boolean containerPanel(GuiGraphicsExtractor g) {
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Minecraft.getInstance().gui.screen();
         if (!(screen instanceof AbstractContainerScreen<?> acs)) return false;
         long now = System.nanoTime();
         boolean again = screen == lastScreen && now - lastNs < SAME_FRAME_NS;

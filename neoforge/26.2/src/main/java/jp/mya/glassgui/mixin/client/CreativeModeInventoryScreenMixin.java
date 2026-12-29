@@ -69,7 +69,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
             return;
         }
 
-        cir.setReturnValue(tab.row() == CreativeModeTab.Row.TOP ? -36 : this.imageHeight + 4);
+        cir.setReturnValue(tab.row() == CreativeModeTab.Row.TOP ? mya_glass_gui$plateMinY() - 36 : mya_glass_gui$plateMaxY() + 4);
     }
 
     @Inject(method = "extractTabButton", at = @At("HEAD"), cancellable = true)
@@ -82,7 +82,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         boolean selected = tab == selectedTab;
         boolean top = tab.row() == CreativeModeTab.Row.TOP;
         int x = this.leftPos + mya_glass_gui$getTabX(tab);
-        int y = this.topPos + (top ? -34 : this.imageHeight + 6);
+        int y = this.topPos + (top ? mya_glass_gui$plateMinY() - 34 : mya_glass_gui$plateMaxY() + 6);
         int blobX = x + 1;
         int blobY = y + (top ? 5 : 3);
 
@@ -111,6 +111,29 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
             context.text(this.font, selectedTab.getDisplayName(), 8, 4, 0xFFFFFFFF, true);
         }
         ci.cancel();
+    }
+
+    /** Top/bottom of the big glass plate (it grows past the image area on the survival tab); tabs sit outside it. */
+    @Unique
+    private int mya_glass_gui$plateMinY() {
+        int min = 0;
+        for (Slot slot : this.menu.slots) {
+            if (slot.isActive() && slot.x > -100 && slot.x < this.imageWidth + 100 && slot.y > -100 && slot.y < 600) {
+                min = Math.min(min, slot.y - 1 - 7);
+            }
+        }
+        return min;
+    }
+
+    @Unique
+    private int mya_glass_gui$plateMaxY() {
+        int max = this.imageHeight;
+        for (Slot slot : this.menu.slots) {
+            if (slot.isActive() && slot.x > -100 && slot.x < this.imageWidth + 100 && slot.y > -100 && slot.y < 600) {
+                max = Math.max(max, slot.y + 17 + 5);
+            }
+        }
+        return max;
     }
 
     @Unique

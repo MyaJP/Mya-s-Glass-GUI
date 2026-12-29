@@ -30,7 +30,12 @@ jobs:
           for c in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.client.gui.GuiGraphicsExtractor; do
             javap -p -c -classpath "$J" $c > out/$c.txt 2>&1 || true
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: inspect
-          path: out
+      - name: Print findings to the log
+        run: |
+          echo "=== jars ==="; cat out/jars.txt
+          echo "=== AbstractContainerScreen methods ==="
+          grep -nE "^  [a-z].*\(" out/net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.txt | grep -iE "slot|highlight|extract" || true
+          echo "=== GuiGraphicsExtractor fill/blit methods ==="
+          grep -nE "^  public .*(fill|blit)[A-Za-z]*\(" out/net.minecraft.client.gui.GuiGraphicsExtractor.txt || true
+          echo "=== highlight-related calls in AbstractContainerScreen ==="
+          grep -nE "fill|Highlight|blitSprite|-2130706433|0x80ffffff" out/net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.txt | head -40 || true

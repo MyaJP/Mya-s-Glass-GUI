@@ -261,9 +261,9 @@ void main() {
             vec4 o1 = Optics1[idx];
             vec4 tint = Tints[idx];
             // Glass gets a faint white veil (~10% effective: 0.125 * 0.8), as on the real thing.
-            // Untinted glass and dark-tinted panels both turn white; a darker tint adds a little more white.
+            // Untinted glass and dark-tinted panels all become exactly 10% white; coloured tints are kept.
             if (tint.a < 0.001) tint = vec4(1.0, 1.0, 1.0, 0.125);
-            else if (dot(tint.rgb, vec3(1.0)) < 0.02) tint = vec4(1.0, 1.0, 1.0, 0.125 + max(tint.a - 0.16, 0.0) * 0.4);
+            else if (dot(tint.rgb, vec3(1.0)) < 0.02) tint = vec4(1.0, 1.0, 1.0, 0.125); // every dark tint -> exactly 10% white
             vec4 extra = Extra0[idx];
 
             float refThickness = o0.x;

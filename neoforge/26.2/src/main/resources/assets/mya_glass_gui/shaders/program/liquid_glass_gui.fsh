@@ -239,7 +239,7 @@ void main() {
             float factor = Shadow0[wi].y;
             float sh = exp(-abs(g.x) * inSize.y / expand) * 0.6 * factor;
             vec3 scol = ShadowColor[wi].rgb;
-            float sa = clamp(ShadowColor[wi].a * sh, 0.0, 1.0);
+            float sa = 0.0; // drop shadow disabled (was: clamp(ShadowColor[wi].a * sh, 0.0, 1.0))
             currentColor = mix(currentColor, scol, sa);
         }
 
@@ -324,10 +324,10 @@ void main() {
                 float vt = clamp(abs(normal.x), 0.0, 1.0);
                 float topBias = (normal.y > 0.0) ? 1.0 : 0.6;
                 float thin = exp(-max(d, 0.0) / 1.1);
-                float wide = exp(-max(d, 0.0) / 2.6);
+                float wide = 1.0 - smoothstep(1.4, 2.4, d); // ~2px crisp band
                 float lightAmt = clamp(0.6 * hz * hz * topBias * thin, 0.0, 0.75);
                 outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
-                outColor.rgb *= 1.0 - 0.5 * vt * vt * wide;
+                outColor.rgb *= 1.0 - 0.94 * vt * vt * wide; // almost pure black on the vertical edges
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

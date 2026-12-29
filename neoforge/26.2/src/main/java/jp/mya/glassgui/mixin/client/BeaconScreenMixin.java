@@ -123,7 +123,7 @@ public abstract class BeaconScreenMixin extends AbstractContainerScreen<BeaconMe
     private void mya_glass_gui$panel(GuiGraphicsExtractor context, int x, int y, int width, int height, float alpha) {
         ReGlassApi.create(context)
                 .dimensions(x, y, width, height)
-                .cornerRadius(8)
+                .cornerRadius(6)
                 .style(WidgetStyle.create().tint(0x000000, alpha).layer(1))
                 .screenSpace()
                 .render();

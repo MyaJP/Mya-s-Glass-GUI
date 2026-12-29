@@ -33,7 +33,7 @@ public abstract class LoomScreenMixin extends AbstractContainerScreen<LoomMenu> 
 
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + 58, this.topPos + 12, 58, 58)
-                .cornerRadius(9)
+                .cornerRadius(6)
                 .style(WidgetStyle.create().tint(0x000000, 0.14f).layer(1))
                 .screenSpace()
                 .render();

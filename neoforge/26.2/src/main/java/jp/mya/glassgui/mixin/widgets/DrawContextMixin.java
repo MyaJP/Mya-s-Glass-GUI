@@ -258,7 +258,7 @@ public abstract class DrawContextMixin {
 
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
-                .cornerRadius(Math.min(width, height) * 0.5f)
+                .cornerRadius(Math.min(6f, Math.min(width, height) * 0.5f))
                 .hover(hovered ? 1f : 0f)
                 .style(WidgetStyle.create()
                         .tint(disabled ? 0x000000 : 0xFFFFFFFF, disabled ? 0.36f : 0f)
@@ -440,7 +440,7 @@ public abstract class DrawContextMixin {
             int cy = y + height / 2;
             ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                     .dimensions(cx - size / 2 - 1, cy - size / 2 - 1, size, size)
-                    .cornerRadius(5)
+                    .cornerRadius(6)
                     .hover(craftable ? 0.65f : 0f)
                     .style(WidgetStyle.create()
                             .tint(0x000000, craftable ? 0.18f : 0.12f)
@@ -458,7 +458,7 @@ public abstract class DrawContextMixin {
             int cy = y + height / 2;
             ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                     .dimensions(cx - size / 2, cy - size / 2, size, size)
-                    .cornerRadius(size * 0.5f)
+                    .cornerRadius(Math.min(6f, size * 0.5f))
                     .hover(selected ? 1f : 0f)
                     .style(WidgetStyle.create()
                             .tint(0x000000, selected ? 0.22f : 0.12f)
@@ -574,7 +574,7 @@ public abstract class DrawContextMixin {
     private void mya_glass_gui$renderTextField(int x, int y, int width, int height, boolean highlighted) {
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
-                .cornerRadius(5)
+                .cornerRadius(6)
                 .hover(highlighted ? 1f : 0f)
                 .style(WidgetStyle.create()
                         .tint(0x000000, 0.16f)
@@ -606,7 +606,7 @@ public abstract class DrawContextMixin {
     private void mya_glass_gui$renderRecipeFilterBackground(int x, int y, int width, int height, float hover) {
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
-                .cornerRadius(5)
+                .cornerRadius(6)
                 .hover(hover)
                 .style(WidgetStyle.create()
                         .tint(0x000000, hover > 0f ? 0.20f : 0.12f)
@@ -625,7 +625,7 @@ public abstract class DrawContextMixin {
         int cy = y + height / 2;
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(cx - size / 2, cy - size / 2, size, size)
-                .cornerRadius(size * 0.5f)
+                .cornerRadius(Math.min(6f, size * 0.5f))
                 .hover(hover)
                 .style(WidgetStyle.create()
                         .tint(0x000000, hover > 0f ? 0.20f : 0.12f)

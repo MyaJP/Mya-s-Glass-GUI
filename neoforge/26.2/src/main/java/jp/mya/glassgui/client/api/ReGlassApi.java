@@ -96,7 +96,7 @@ public final class ReGlassApi {
         }
 
         public void render() {
-            float finalCornerRadius = this.cornerRadius < 0 ? 0.5f * Math.min(this.width, this.height) : this.cornerRadius;
+            float finalCornerRadius = Math.min(this.cornerRadius < 0 ? 6f : this.cornerRadius, 0.5f * Math.min(this.width, this.height));
             Matrix3x2f pose = this.screenSpace ? new Matrix3x2f() : new Matrix3x2f(context.pose());
             ScreenRectangle scissorRect = context.peekScissorStack();
             LiquidGlassUniforms.get().tryApplyBlur(context);

@@ -37,7 +37,7 @@ public abstract class RecipeBookTabButtonMixin {
 
         ReGlassApi.create(context)
                 .dimensions(cx - size / 2, cy - size / 2, size, size)
-                .cornerRadius(size * 0.5f)
+                .cornerRadius(Math.min(6f, size * 0.5f))
                 .hover(this.selected ? 1f : 0f)
                 .style(WidgetStyle.create()
                         .tint(0x000000, this.selected ? 0.22f : 0.12f)

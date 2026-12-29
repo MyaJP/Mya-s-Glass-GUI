@@ -29,7 +29,7 @@ public abstract class StonecutterScreenMixin extends AbstractContainerScreen<Sto
 
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + 49, this.topPos + 11, 72, 60)
-                .cornerRadius(9)
+                .cornerRadius(6)
                 .style(WidgetStyle.create().tint(0x000000, 0.14f).layer(1))
                 .screenSpace()
                 .render();

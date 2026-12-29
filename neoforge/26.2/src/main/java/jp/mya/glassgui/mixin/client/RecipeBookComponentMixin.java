@@ -33,7 +33,7 @@ public abstract class RecipeBookComponentMixin {
         int y = this.getYOrigin();
         ReGlassApi.create(context)
                 .dimensions(x, y, 147, 166)
-                .cornerRadius(10)
+                .cornerRadius(6)
                 .style(mya_glass_gui$recipeBookStyle().layer(1))
                 .screenSpace()
                 .render();

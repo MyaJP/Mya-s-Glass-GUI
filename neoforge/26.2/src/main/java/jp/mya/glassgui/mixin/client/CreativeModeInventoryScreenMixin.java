@@ -88,7 +88,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         ReGlassApi.create(context)
                 .dimensions(blobX, blobY, 24, 24)
-                .cornerRadius(12)
+                .cornerRadius(6)
                 .hover(selected ? 1f : 0f)
                 .style(WidgetStyle.create()
                         .tint(0x000000, selected ? 0.22f : 0.12f)

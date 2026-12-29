@@ -88,7 +88,17 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     // One glass plate per slot group, slightly smaller than the panel padding (hugs the item area).
-    // Called from ScreenMixin before the screen background, so background sprites (arrows, avatar, map) stay above the glass.
+    // Fallback for screens whose extractBackground does not reach Screen.extractBackground.
+    @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
+    private void mya_glass_gui$platesFallback(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (jp.mya.glassgui.client.PlateFrame.drawn) {
+            jp.mya.glassgui.client.PlateFrame.drawn = false;
+            return;
+        }
+        this.mya_glass_gui$drawPlates(context);
+    }
+
+    // Called from ScreenMixin at the start of the background stratum, so background sprites (arrows, avatar, map) stay above the glass.
     @Override
     public void mya_glass_gui$drawPlates(GuiGraphicsExtractor context) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;

@@ -1,0 +1,36 @@
+name: Inspect
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - run: echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build (to populate caches)
+        working-directory: neoforge
+        run: |
+          chmod +x gradlew
+          ./gradlew -p 26.2 build --stacktrace
+      - name: Find client jar and javap
+        run: |
+          mkdir -p out
+          find ~/.gradle neoforge -name '*.jar' 2>/dev/null | grep -iE "client|minecraft|merged|neoforge-26" | head -40 > out/jars.txt
+          J=$(find ~/.gradle neoforge -name '*client-patched*.jar' -o -name 'minecraft-client*.jar' 2>/dev/null | head -1)
+          echo "using $J" >> out/jars.txt
+          for c in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.client.gui.GuiGraphicsExtractor; do
+            javap -p -c -classpath "$J" $c > out/$c.txt 2>&1 || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inspect
+          path: out

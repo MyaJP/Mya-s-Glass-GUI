@@ -433,21 +433,7 @@ public abstract class DrawContextMixin {
         }
 
         if (path.startsWith("recipe_book/slot_")) {
-            boolean craftable = path.contains("craftable") && !path.contains("uncraftable");
-            boolean many = path.contains("many");
-            int size = Math.max(16, Math.min(width, height) - 4);
-            int cx = x + width / 2;
-            int cy = y + height / 2;
-            ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                    .dimensions(cx - size / 2 - 1, cy - size / 2 - 1, size, size)
-                    .cornerRadius(6)
-                    .hover(craftable ? 0.65f : 0f)
-                    .style(WidgetStyle.create()
-                            .tint(0x000000, craftable ? 0.18f : 0.12f)
-                            .shadow(0f, 0f, 0f, 0f)
-                            .layer(3))
-                    .screenSpace()
-                    .render();
+            // Drawn as one recessed plate under the whole grid (RecipeBookComponentMixin).
             return true;
         }
 

@@ -31,10 +31,19 @@ public abstract class RecipeBookComponentMixin {
 
         int x = this.getXOrigin();
         int y = this.getYOrigin();
+        // 4px narrower than vanilla so the two black vertical rims do not merge into one thick line.
         ReGlassApi.create(context)
-                .dimensions(x, y, 147, 166)
+                .dimensions(x, y, 143, 166)
                 .cornerRadius(6)
-                .style(mya_glass_gui$recipeBookStyle().layer(1))
+                .style(WidgetStyle.create().layer(1))
+                .screenSpace()
+                .render();
+
+        // The 5x4 recipe grid sits on one recessed plate (like the slot groups), not on separate glass cells.
+        ReGlassApi.create(context)
+                .dimensions(x + 8, y + 28, 131, 106)
+                .cornerRadius(0f)
+                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                 .screenSpace()
                 .render();
     }

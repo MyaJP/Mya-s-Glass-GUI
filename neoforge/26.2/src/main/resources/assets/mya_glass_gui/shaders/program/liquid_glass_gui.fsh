@@ -272,16 +272,8 @@ void main() {
                 float dwell = wellSdf(pc, hs, rr0);
                 float cov = clamp(0.5 - dwell, 0.0, 1.0);
                 if (cov > 0.0) {
-                    vec2 gr = vec2(wellSdf(pc + vec2(1.0, 0.0), hs, rr0) - wellSdf(pc - vec2(1.0, 0.0), hs, rr0),
-                                   wellSdf(pc + vec2(0.0, 1.0), hs, rr0) - wellSdf(pc - vec2(0.0, 1.0), hs, rr0));
-                    vec2 wn = gr / max(length(gr), 1e-4);
-                    float depth = max(-dwell, 0.0);
-                    vec3 wc = currentColor * (1.0 - 0.13);
-                    float topShade = clamp(wn.y, 0.0, 1.0) * exp(-depth / (0.6 * u)) * 0.16;
-                    float botLight = clamp(-wn.y, 0.0, 1.0) * exp(-depth / (0.5 * u)) * 0.20;
-                    wc = mix(wc, vec3(0.0), topShade);
-                    wc = mix(wc, vec3(1.0), botLight);
-                    currentColor = mix(currentColor, wc, cov);
+                    // One flat, darker tone (no edge shading).
+                    currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
                 }
                 continue;
             }

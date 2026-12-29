@@ -103,8 +103,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             int h;
             float radius;
             {
-                // Same footprint as the original slot-group panel: padding (4, or the single-slot padding) + 1 around the cells.
-                final int grow = (gw == 18 && gh == 18 ? mya_glass_gui$singleSlotPadding() : 4) + 1;
+                // Same reach as the 22px slot highlight: 3px beyond the 16px item area.
+                final int grow = 3;
                 x = this.leftPos + group[0] - grow;
                 y = this.topPos + group[1] - grow;
                 w = gw - 2 + grow * 2;

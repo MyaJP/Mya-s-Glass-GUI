@@ -50,14 +50,14 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         for (int i = 0; i < this.menu.slots.size(); i++) {
             Slot slot = this.menu.slots.get(i);
             if (slot == this.destroyItemSlot) {
-                mya_glass_gui$setSlotPosition(slot, 181, 120);
+                mya_glass_gui$setSlotPosition(slot, 181, 112);
             } else if (i >= 5 && i <= 8) {
                 int armorIndex = i - 5;
-                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, armorIndex % 2 * 27);
+                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, 8 + armorIndex % 2 * 27);
             } else if (i == 45) {
-                mya_glass_gui$setSlotPosition(slot, 24, 14);
+                mya_glass_gui$setSlotPosition(slot, 24, 22);
             } else if (i >= 36 && i <= 44) {
-                mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 120);
+                mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 112);
             }
         }
     }

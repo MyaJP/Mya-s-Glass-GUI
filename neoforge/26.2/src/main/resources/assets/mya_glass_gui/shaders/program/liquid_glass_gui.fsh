@@ -323,11 +323,11 @@ void main() {
                 float hz = clamp(abs(normal.y), 0.0, 1.0);
                 float vt = clamp(abs(normal.x), 0.0, 1.0);
                 float topBias = (normal.y > 0.0) ? 1.0 : 0.6;
-                float thin = exp(-max(d, 0.0) / 1.8);
-                float wide = exp(-max(d, 0.0) / 9.0);
+                float thin = exp(-max(d, 0.0) / 1.1);
+                float wide = exp(-max(d, 0.0) / 2.6);
                 float lightAmt = clamp(0.6 * hz * hz * topBias * thin, 0.0, 0.75);
                 outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
-                outColor.rgb *= 1.0 - 0.42 * vt * vt * wide;
+                outColor.rgb *= 1.0 - 0.5 * vt * vt * wide;
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

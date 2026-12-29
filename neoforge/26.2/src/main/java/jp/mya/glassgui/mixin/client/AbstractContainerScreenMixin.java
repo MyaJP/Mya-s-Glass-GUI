@@ -41,7 +41,7 @@ import jp.mya.glassgui.mixin.accessor.ShulkerBoxMenuAccessor;
 import jp.mya.glassgui.mixin.accessor.SlotAccessor;
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen {
+public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen implements jp.mya.glassgui.client.ContainerPlates {
     @Shadow @Final protected T menu;
     @Shadow protected int titleLabelX;
     @Shadow protected int titleLabelY;
@@ -88,8 +88,9 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     // One glass plate per slot group, slightly smaller than the panel padding (hugs the item area).
-    @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
-    private void mya_glass_gui$extractSlotPlates(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    // Called from ScreenMixin before the screen background, so background sprites (arrows, avatar, map) stay above the glass.
+    @Override
+    public void mya_glass_gui$drawPlates(GuiGraphicsExtractor context) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
         if (!cfg.features.enableRedesign || !cfg.features.containers) {
             return;

@@ -303,13 +303,17 @@ void main() {
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            float fresnelFactor = clamp(pow(1.0 + merged * inSize.y / 1500.0 * pow(500.0 / max(refFresRange, 1e-6), 2.0) + refFresHard, 5.0), 0.0, 1.0);
+            // Edge highlight: a thin, crisp specular rim instead of a wide milky ring (closer to Apple's Liquid Glass).
+            const float RIM_THIN = 2.5;      // >1 makes the rim thinner
+            const float RIM_FRES_MIX = 0.22; // was 0.7
+            const float RIM_GLARE_MIX = 0.07; // was 0.25
+            float fresnelFactor = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(refFresRange, 1e-6), 2.0) + refFresHard, 5.0), 0.0, 1.0);
             vec3 fresTint = mix(vec3(1.0), tint.rgb, tint.a * 0.5);
-            outColor = mix(outColor, vec4(fresTint, 1.0), fresnelFactor * refFresFac * 0.7 * nlen);
+            outColor = mix(outColor, vec4(fresTint, 1.0), fresnelFactor * refFresFac * RIM_FRES_MIX * nlen);
 
-            float glareGeo = clamp(pow(1.0 + merged * inSize.y / 1500.0 * pow(500.0 / max(glareRange, 1e-6), 2.0) + glareHard, 5.0), 0.0, 1.0);
+            float glareGeo = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(glareRange, 1e-6), 2.0) + glareHard, 5.0), 0.0, 1.0);
             vec3 glareMix = mix(blurred.rgb, tint.rgb, tint.a * 0.5);
-            outColor.rgb = mix(outColor.rgb, glareMix, 0.25 * glareGeo * nlen);
+            outColor.rgb = mix(outColor.rgb, glareMix, RIM_GLARE_MIX * glareGeo * nlen);
 
             if (hoverK > 0.0001 || focusK > 0.0001) {
                 vec4 rc = Rects[idx];

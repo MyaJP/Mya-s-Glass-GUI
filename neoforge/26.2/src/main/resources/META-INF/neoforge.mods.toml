@@ -9,7 +9,7 @@ displayName = "Mya's Glass GUI"
 authors = "Mya"
 logoFile = "icon.png"
 description = '''
-Translucent glass-style GUI: panels, slots, buttons, sliders, text fields, hotbar and tooltips. Inspired by modern glass UI design. Client-side only, no other mods required.
+Shader-based glass GUI (blur, refraction, specular rim) for buttons, sliders, containers and the hotbar. Rendering code derived from ReGlass by RedxAx (MIT). Client-side only.
 '''
 
 [[mixins]]

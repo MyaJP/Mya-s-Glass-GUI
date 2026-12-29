@@ -1,0 +1,44 @@
+{
+  "targets": {
+    "mya_glass_gui:blur_x":   { "persistent": true },
+    "mya_glass_gui:blurred":  { "persistent": true },
+    "mya_glass_gui:bloom":    { "persistent": true }
+  },
+  "passes": [
+    {
+      "vertex_shader": "mya_glass_gui:core/blit_screen",
+      "fragment_shader": "mya_glass_gui:program/blur",
+      "inputs": [
+        { "sampler_name": "Diffuse", "target": "minecraft:main", "bilinear": true }
+      ],
+      "output": "mya_glass_gui:blur_x",
+      "uniforms": { "Config": [ { "type": "vec2", "value": [1.0, 0.0] } ] }
+    },
+    {
+      "vertex_shader": "mya_glass_gui:core/blit_screen",
+      "fragment_shader": "mya_glass_gui:program/blur",
+      "inputs": [
+        { "sampler_name": "Diffuse", "target": "mya_glass_gui:blur_x", "bilinear": true }
+      ],
+      "output": "mya_glass_gui:blurred",
+      "uniforms": { "Config": [ { "type": "vec2", "value": [0.0, 1.0] } ] }
+    },
+    {
+      "vertex_shader": "mya_glass_gui:core/blit_screen",
+      "fragment_shader": "mya_glass_gui:program/bloom",
+      "inputs": [
+        {
+          "sampler_name": "iChannel0",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "iChannel1",
+          "target": "mya_glass_gui:blurred",
+          "bilinear": true
+        }
+      ],
+      "output": "mya_glass_gui:bloom"
+    }
+  ]
+}

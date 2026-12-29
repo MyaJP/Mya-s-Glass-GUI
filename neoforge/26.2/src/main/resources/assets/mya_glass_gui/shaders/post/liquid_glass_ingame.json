@@ -1,0 +1,55 @@
+{
+  "targets": {
+    "mya_glass_gui:blur_x": {},
+    "mya_glass_gui:blurred": {},
+    "mya_glass_gui:bloom": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:post/sobel",
+      "fragment_shader": "mya_glass_gui:program/blur",
+      "inputs": [
+        { "sampler_name": "Diffuse", "target": "minecraft:main", "bilinear": true }
+      ],
+      "output": "mya_glass_gui:blur_x",
+      "uniforms": { "Config": [ { "type": "vec2", "value": [1.0, 0.0] } ] }
+    },
+    {
+      "vertex_shader": "minecraft:post/sobel",
+      "fragment_shader": "mya_glass_gui:program/blur",
+      "inputs": [
+        { "sampler_name": "Diffuse", "target": "mya_glass_gui:blur_x", "bilinear": true }
+      ],
+      "output": "mya_glass_gui:blurred",
+      "uniforms": { "Config": [ { "type": "vec2", "value": [0.0, 1.0] } ] }
+    },
+    {
+      "vertex_shader": "minecraft:post/sobel",
+      "fragment_shader": "mya_glass_gui:program/bloom",
+      "inputs": [
+        { "sampler_name": "iChannel0", "target": "minecraft:main", "bilinear": true },
+        { "sampler_name": "iChannel1", "target": "mya_glass_gui:blurred", "bilinear": true }
+      ],
+      "output": "mya_glass_gui:bloom"
+    },
+    {
+      "vertex_shader": "minecraft:post/sobel",
+      "fragment_shader": "mya_glass_gui:program/liquid_glass",
+      "inputs": [
+        { "sampler_name": "iChannel0", "target": "minecraft:main", "bilinear": true },
+        { "sampler_name": "iChannel2", "target": "mya_glass_gui:blurred", "bilinear": true },
+        { "sampler_name": "iChannel3", "target": "mya_glass_gui:bloom", "bilinear": true }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "CustomUniforms": [
+          { "type": "float", "value": 0.0 },
+          { "type": "vec4",  "value": [0.0, 0.0, 0.0, 0.0] }
+        ],
+        "WidgetInfo": [
+          { "type": "float", "value": 0.0 }
+        ]
+      }
+    }
+  ]
+}

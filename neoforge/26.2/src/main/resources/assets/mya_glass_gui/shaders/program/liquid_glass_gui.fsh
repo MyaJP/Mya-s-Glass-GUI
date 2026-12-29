@@ -328,7 +328,7 @@ void main() {
                 // Black rim is the outermost ~1px; the white highlight starts just inside it.
                 float blackBand = 1.0 - smoothstep(0.9, 1.4, d);
                 float whiteIn = smoothstep(0.9, 1.4, d);
-                float thin = exp(-max(d - 1.0, 0.0) / 1.1) * whiteIn;
+                float thin = whiteIn * (1.0 - smoothstep(1.9, 2.4, d)); // crisp ~1px white band
                 float lightAmt = clamp(0.8 * hz * hz * topBias * thin, 0.0, 0.9);
                 outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
                 outColor.rgb *= 1.0 - 0.94 * vt * vt * blackBand; // almost pure black, 1px, on the vertical edges

@@ -103,6 +103,39 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$renderBatchBlobs(context);
     }
 
+    // Thin recessed wells under every active slot (drawn before the slot items so items stay on top).
+    @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
+    private void mya_glass_gui$extractSlotWells(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
+        if (!cfg.features.enableRedesign || !cfg.features.containers) {
+            return;
+        }
+        for (Slot slot : this.menu.slots) {
+            if (!slot.isActive()) {
+                continue;
+            }
+            mya_glass_gui$drawSlotWell(context, this.leftPos + slot.x - 1, this.topPos + slot.y - 1);
+        }
+    }
+
+    @Unique
+    private static void mya_glass_gui$drawSlotWell(GuiGraphicsExtractor g, int x, int y) {
+        final int body = 0x22000000;      // ~13% black
+        final int topShade = 0x1E000000;  // inner shadow along the top edge
+        final int bottomLight = 0x2AFFFFFF; // faint light along the bottom edge
+        // rounded body (radius ~3) built from row spans
+        g.fill(x + 3, y, x + 15, y + 1, body);
+        g.fill(x + 2, y + 1, x + 16, y + 2, body);
+        g.fill(x + 1, y + 2, x + 17, y + 3, body);
+        g.fill(x, y + 3, x + 18, y + 15, body);
+        g.fill(x + 1, y + 15, x + 17, y + 16, body);
+        g.fill(x + 2, y + 16, x + 16, y + 17, body);
+        g.fill(x + 3, y + 17, x + 15, y + 18, body);
+        // recess cues: darker lip on top, faint light on the bottom
+        g.fill(x + 2, y + 1, x + 16, y + 2, topShade);
+        g.fill(x + 3, y + 17, x + 15, y + 18, bottomLight);
+    }
+
     @Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$hidePlayerInventoryLabels(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;

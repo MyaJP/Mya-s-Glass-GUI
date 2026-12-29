@@ -21,13 +21,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew -p 26.2 build --stacktrace
-      - name: Print furnace findings to the log
+      - name: Print furnace sprites as base64
         run: |
-          P=neoforge/26.2/build/moddev/artifacts/minecraft-patched-26.2.0.93.jar
           C=$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.2_client.jar
-          echo "=== furnace sprite files ==="
-          unzip -l "$C" | grep -E "sprites/container/(furnace|blast_furnace|smoker)" || true
-          echo "=== furnace screen classes ==="
-          unzip -l "$P" | grep -iE "furnace.*Screen|AbstractFurnace" | head
-          echo "=== AbstractFurnaceScreen blit calls and strings ==="
-          javap -p -c -constants -classpath "$P" net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen | grep -E "blitSprite|blit|Identifier|ldc|bipush|sipush|iconst|invokevirtual.*(fill|extract)|Method|^  [a-z]" | head -120
+          for f in burn_progress lit_progress; do
+            echo "=== $f ==="
+            unzip -p "$C" assets/minecraft/textures/gui/sprites/container/furnace/$f.png | base64 -w0; echo
+            unzip -p "$C" assets/minecraft/textures/gui/sprites/container/furnace/$f.png.mcmeta 2>/dev/null | head -c 400 || true
+          done
+          echo "=== furnace bg texture ==="
+          unzip -l "$C" | grep -E "textures/gui/container/furnace.png"

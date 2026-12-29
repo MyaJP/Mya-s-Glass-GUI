@@ -243,6 +243,19 @@ public abstract class DrawContextMixin {
         }
 
         String path = sprite.getPath();
+        if (path.equals("container/slot_highlight_back") || path.equals("container/slot_highlight_front")) {
+            // Vanilla's square slot hover becomes one soft glass glow (drawn once, on the "back" layer).
+            if (path.endsWith("back")) {
+                int cx = x + width / 2;
+                int cy = y + height / 2;
+                ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
+                        .dimensions(cx - 9, cy - 9, 18, 18)
+                        .cornerRadius(6f)
+                        .hover(1f)
+                        .render();
+            }
+            return true;
+        }
         if (path.equals("recipe_book/button") || path.equals("recipe_book/button_highlighted")) {
             mya_glass_gui$renderRoundSprite(x, y, width, height, path.contains("highlighted") ? 1f : 0f, 3);
             ((GuiGraphicsExtractor)(Object) this).fakeItem(new ItemStack(Items.KNOWLEDGE_BOOK), x + width / 2 - 8, y + height / 2 - 8);

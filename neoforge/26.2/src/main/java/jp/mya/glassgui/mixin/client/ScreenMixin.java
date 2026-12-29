@@ -2,6 +2,7 @@ package jp.mya.glassgui.mixin.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,6 +19,10 @@ public class ScreenMixin {
             cancellable = true
     )
     private void mya_glass_gui$skipDuplicateBlur(GuiGraphicsExtractor context, CallbackInfo ci) {
+        // Modal look: container GUIs keep the vanilla background blur behind the plate.
+        if ((Object) this instanceof AbstractContainerScreen<?>) {
+            return;
+        }
         if (LiquidGlassUniforms.get().screenWantsBlur()) {
             ci.cancel();
         }
@@ -30,6 +35,10 @@ public class ScreenMixin {
             cancellable = true
     )
     private void mya_glass_gui$onRenderDarkening(GuiGraphicsExtractor context, CallbackInfo ci) {
+        // Modal look: container GUIs keep the vanilla dimming (scrim) behind the plate.
+        if ((Object) this instanceof AbstractContainerScreen<?>) {
+            return;
+        }
         if (ReGlassConfig.INSTANCE.features.enableRedesign && ReGlassConfig.INSTANCE.features.cancelScreenDarkening) {
             ci.cancel();
         }

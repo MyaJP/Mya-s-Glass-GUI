@@ -102,14 +102,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             int w;
             int h;
             float radius;
-            if (mya_glass_gui$isHotbarGroup(gw, gh)) {
-                // Same shape as the HUD hotbar: a full pill, 22px tall (3px around the 16px items).
-                x = this.leftPos + group[0] - 3;
-                y = this.topPos + group[1] - 3;
-                w = gw - 2 + 6;
-                h = 22;
-                radius = 11f;
-            } else {
+            {
                 // Same footprint as the original slot-group panel: padding (4, or the single-slot padding) + 1 around the cells.
                 final int grow = (gw == 18 && gh == 18 ? mya_glass_gui$singleSlotPadding() : 4) + 1;
                 x = this.leftPos + group[0] - grow;

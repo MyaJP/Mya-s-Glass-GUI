@@ -351,7 +351,7 @@ public abstract class DrawContextMixin {
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 // Same look as the hotbar selector: 22x22 circle, focus illumination, own layer (above slot plates).
                 .dimensions(offX + localCenterX - 11, offY + localCenterY - 11, 22, 22)
-                .cornerRadius(11f)
+                .cornerRadius(6f)
                 .style(WidgetStyle.lens().layer(3))
                 .screenSpace()
                 .render();

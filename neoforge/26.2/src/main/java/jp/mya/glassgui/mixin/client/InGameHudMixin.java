@@ -68,7 +68,7 @@ public abstract class InGameHudMixin {
 
         ReGlassApi.create(context)
                 .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
-                .cornerRadius(11)
+                .cornerRadius(6)
                 .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
                 .render();
 
@@ -95,7 +95,7 @@ public abstract class InGameHudMixin {
 
         ReGlassApi.create(context)
                 .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
-                .cornerRadius(0.5f * hotbarHeight)
+                .cornerRadius(6f)
                 .style(selectorStyle)
                 .render();
 
@@ -120,7 +120,7 @@ public abstract class InGameHudMixin {
 
             ReGlassApi.create(context)
                     .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
-                    .cornerRadius(hotbarHeight * 0.5f)
+                    .cornerRadius(6f)
                     .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
                     .render();
 

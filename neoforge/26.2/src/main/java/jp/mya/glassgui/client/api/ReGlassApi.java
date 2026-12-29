@@ -9,7 +9,6 @@ import org.joml.Matrix3x2f;
 import jp.mya.glassgui.client.LiquidGlassUniforms;
 import jp.mya.glassgui.client.gui.LiquidGlassGuiElementRenderState;
 import jp.mya.glassgui.mixin.accessor.DrawContextAccessor;
-import jp.mya.glassgui.mixin.accessor.ScissorStackAccessor;
 
 public final class ReGlassApi {
     private ReGlassApi() {}
@@ -99,7 +98,7 @@ public final class ReGlassApi {
         public void render() {
             float finalCornerRadius = this.cornerRadius < 0 ? 0.5f * Math.min(this.width, this.height) : this.cornerRadius;
             Matrix3x2f pose = this.screenSpace ? new Matrix3x2f() : new Matrix3x2f(context.pose());
-            ScreenRectangle scissorRect = ((ScissorStackAccessor) ((DrawContextAccessor) context).getScissorStack()).mya_glass_gui$peek();
+            ScreenRectangle scissorRect = context.peekScissorStack();
             LiquidGlassUniforms.get().tryApplyBlur(context);
             LiquidGlassGuiElementRenderState element = new LiquidGlassGuiElementRenderState(
                     this.x, this.y, this.x + this.width, this.y + this.height,

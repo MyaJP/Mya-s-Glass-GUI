@@ -8,9 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(GuiGraphicsExtractor.class)
 public interface DrawContextAccessor {
 
-    @Accessor("scissorStack")
-    Object getScissorStack();
-
     @Accessor("guiRenderState")
     GuiRenderState getGuiRenderState();
 }

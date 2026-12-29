@@ -15,7 +15,6 @@
     "accessor.DrawContextAccessor",
     "accessor.BeaconScreenButtonAccessor",
     "accessor.GameRendererAccessor",
-    "accessor.ScissorStackAccessor",
     "accessor.ShulkerBoxMenuAccessor",
     "accessor.SlotAccessor",
     "accessor.SliderWidgetAccessor",

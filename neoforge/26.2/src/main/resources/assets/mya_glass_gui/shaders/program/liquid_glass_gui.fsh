@@ -305,7 +305,7 @@ void main() {
 
             // Edge highlight: a thin, crisp specular rim instead of a wide milky ring (closer to Apple's Liquid Glass).
             const float RIM_THIN = 2.5;      // >1 makes the rim thinner
-            const float RIM_FRES_MIX = 0.22; // was 0.7
+            const float RIM_FRES_MIX = 0.10; // was 0.7
             const float RIM_GLARE_MIX = 0.07; // was 0.25
             float fresnelFactor = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(refFresRange, 1e-6), 2.0) + refFresHard, 5.0), 0.0, 1.0);
             vec3 fresTint = mix(vec3(1.0), tint.rgb, tint.a * 0.5);
@@ -314,6 +314,21 @@ void main() {
             float glareGeo = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(glareRange, 1e-6), 2.0) + glareHard, 5.0), 0.0, 1.0);
             vec3 glareMix = mix(blurred.rgb, tint.rgb, tint.a * 0.5);
             outColor.rgb = mix(outColor.rgb, glareMix, RIM_GLARE_MIX * glareGeo * nlen);
+
+            // Directional edge, as on the real thing: horizontal edges (top/bottom) catch light and turn white,
+            // vertical edges (left/right) fall dark. The top edge is brighter than the bottom one.
+            {
+                float px = max(inSize.y / 1080.0, 0.25);
+                float d = nmerged / px;
+                float hz = clamp(abs(normal.y), 0.0, 1.0);
+                float vt = clamp(abs(normal.x), 0.0, 1.0);
+                float topBias = (normal.y > 0.0) ? 1.0 : 0.6;
+                float thin = exp(-max(d, 0.0) / 1.8);
+                float wide = exp(-max(d, 0.0) / 9.0);
+                float lightAmt = clamp(0.6 * hz * hz * topBias * thin, 0.0, 0.75);
+                outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
+                outColor.rgb *= 1.0 - 0.42 * vt * vt * wide;
+            }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {
                 vec4 rc = Rects[idx];

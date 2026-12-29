@@ -87,22 +87,6 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$spaceGenericHotbar();
     }
 
-    @Inject(
-            method = "extractContents",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractLabels(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"
-            )
-    )
-    private void mya_glass_gui$extractContainerGlass(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
-        if (!cfg.features.enableRedesign || !cfg.features.containers) {
-            return;
-        }
-
-        mya_glass_gui$renderBatchBlobs(context);
-    }
-
     // One glass plate per slot group, slightly smaller than the panel padding (hugs the item area).
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$extractSlotPlates(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
@@ -117,7 +101,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             ReGlassApi.create(context)
                     .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, w, h)
                     .cornerRadius(Math.min(8f, Math.min(w, h) * 0.3f))
-                    .style(WidgetStyle.create().layer(2))
+                    .style(mya_glass_gui$panelStyle(group, group[2] - group[0], group[3] - group[1]).layer(2))
                     .screenSpace()
                     .render();
         }

@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, pattern2]
   pull_request:
   workflow_dispatch:
 
@@ -61,7 +61,7 @@ jobs:
   dist:
     name: Push jars to the dist branch
     needs: build
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pattern2') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -69,13 +69,15 @@ jobs:
           path: jars
           merge-multiple: true
       - name: Commit the latest jars to the dist branch
+        env:
+          DIST_BRANCH: ${{ github.ref_name == 'main' && 'dist' || 'dist-pattern2' }}
         run: |
           cd jars
           sha256sum *.jar > SHA256SUMS
-          git init -q -b dist
+          git init -q -b "${DIST_BRANCH}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Jars built from ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dist
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "${DIST_BRANCH}"
 

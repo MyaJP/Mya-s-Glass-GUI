@@ -48,6 +48,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Shadow protected int inventoryLabelX;
     @Shadow protected int inventoryLabelY;
     @Shadow protected int imageWidth;
+    @Shadow protected int imageHeight;
     @Shadow @Final protected Component playerInventoryTitle;
     @Shadow protected int leftPos;
     @Shadow protected int topPos;
@@ -87,34 +88,42 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$spaceGenericHotbar();
     }
 
-    // One glass plate per slot group, slightly smaller than the panel padding (hugs the item area).
+    // Pattern 2: the whole GUI is one big glass plate; the slot groups are thin recessed plates (not glass).
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$extractSlotPlates(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
         if (!cfg.features.enableRedesign || !cfg.features.containers) {
             return;
         }
-        for (int[] group : mya_glass_gui$getSlotGroups()) {
+        List<int[]> groups = mya_glass_gui$getSlotGroups();
+
+        // Big plate: the GUI image area, grown to cover every slot group (+ padding).
+        int minX = 0;
+        int minY = 0;
+        int maxX = this.imageWidth;
+        int maxY = this.imageHeight;
+        for (int[] g : groups) {
+            minX = Math.min(minX, g[0] - 7);
+            minY = Math.min(minY, g[1] - 7);
+            maxX = Math.max(maxX, g[2] + 5);
+            maxY = Math.max(maxY, g[3] + 5);
+        }
+        ReGlassApi.create(context)
+                .dimensions(this.leftPos + minX, this.topPos + minY, maxX - minX, maxY - minY)
+                .cornerRadius(6f)
+                .style(WidgetStyle.create().layer(1))
+                .screenSpace()
+                .render();
+
+        // Slot groups as recessed plates, same reach as the 22px highlight (3px around the 16px items).
+        final int grow = 3;
+        for (int[] group : groups) {
             int gw = group[2] - group[0];
             int gh = group[3] - group[1];
-            int x;
-            int y;
-            int w;
-            int h;
-            float radius;
-            {
-                // Same reach as the 22px slot highlight: 3px beyond the 16px item area.
-                final int grow = 3;
-                x = this.leftPos + group[0] - grow;
-                y = this.topPos + group[1] - grow;
-                w = gw - 2 + grow * 2;
-                h = gh - 2 + grow * 2;
-                radius = 6f; // same corner curve as the highlight and the HUD hotbar
-            }
             ReGlassApi.create(context)
-                    .dimensions(x, y, w, h)
-                    .cornerRadius(radius)
-                    .style(mya_glass_gui$panelStyle(group, gw, gh).layer(2))
+                    .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, gw - 2 + grow * 2, gh - 2 + grow * 2)
+                    .cornerRadius(0f)
+                    .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                     .screenSpace()
                     .render();
         }

@@ -110,12 +110,13 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
                 h = 22;
                 radius = 11f;
             } else {
-                final int grow = 0; // plate hugs the 16px item area (first plate size)
+                // Same footprint as the original slot-group panel: padding (4, or the single-slot padding) + 1 around the cells.
+                final int grow = (gw == 18 && gh == 18 ? mya_glass_gui$singleSlotPadding() : 4) + 1;
                 x = this.leftPos + group[0] - grow;
                 y = this.topPos + group[1] - grow;
                 w = gw - 2 + grow * 2;
                 h = gh - 2 + grow * 2;
-                radius = Math.min(8f, Math.min(w, h) * 0.3f);
+                radius = Math.min(12f, Math.max(6f, Math.min(w, h) * 0.22f));
             }
             ReGlassApi.create(context)
                     .dimensions(x, y, w, h)

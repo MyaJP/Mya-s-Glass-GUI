@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mya_glass_gui",
+  "version": "${version}",
+  "name": "Mya's Glass GUI",
+  "description": "Translucent glass-style GUI: panels, slots, buttons, sliders, text fields, hotbar and tooltips. Inspired by modern glass UI design. Client-side only, no other mods required.",
+  "authors": ["Mya"],
+  "contact": { "homepage": "https://www.curseforge.com/members/mya_jp" },
+  "license": "MIT",
+  "icon": "assets/mya_glass_gui/icon.png",
+  "environment": "client",
+  "mixins": [
+    { "config": "mya_glass_gui.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_min}",
+    "minecraft": "${mc}",
+    "java": ">=${java}"
+  }
+}

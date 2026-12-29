@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "mya_glass_gui"
+version = "${version}"
+displayName = "Mya's Glass GUI"
+authors = "Mya"
+logoFile = "icon.png"
+description = '''
+Translucent glass-style GUI: panels, slots, buttons, sliders, text fields, hotbar and tooltips. Inspired by modern glass UI design. Client-side only, no other mods required.
+'''
+
+[[mixins]]
+config = "mya_glass_gui.mixins.json"
+
+[[dependencies.mya_glass_gui]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_min},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.mya_glass_gui]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${mc}]"
+ordering = "NONE"
+side = "CLIENT"

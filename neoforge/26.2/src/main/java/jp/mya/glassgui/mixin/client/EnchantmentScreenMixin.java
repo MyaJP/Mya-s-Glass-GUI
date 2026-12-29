@@ -30,7 +30,7 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + 58, this.topPos + 12, 112, 62)
                 .cornerRadius(6)
-                .style(WidgetStyle.create().tint(0x000000, 0.14f).layer(1))
+                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                 .screenSpace()
                 .render();
     }

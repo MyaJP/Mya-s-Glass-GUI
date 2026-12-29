@@ -124,7 +124,7 @@ public abstract class BeaconScreenMixin extends AbstractContainerScreen<BeaconMe
         ReGlassApi.create(context)
                 .dimensions(x, y, width, height)
                 .cornerRadius(6)
-                .style(WidgetStyle.create().tint(0x000000, alpha).layer(1))
+                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                 .screenSpace()
                 .render();
     }

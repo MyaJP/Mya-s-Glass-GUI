@@ -80,64 +80,8 @@ public abstract class DrawContextMixin {
             at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$onDrawSlicedSprite(RenderPipeline pipeline, Identifier sprite, int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
-        if (cfg.features.enableRedesign && cfg.features.containers
-                && mya_glass_gui$handleCookingProgress(sprite, spriteWidth, spriteHeight, x, y, width, height)) {
-            ci.cancel();
-            return;
-        }
         if (cfg.features.enableRedesign && cfg.features.containers && mya_glass_gui$handleSlicedContainerSprite(sprite, x, y, width, height)) {
             ci.cancel();
-        }
-    }
-
-    /**
-     * Furnace / blast furnace / smoker: the flame and arrow were pixel sprites whose "empty" half lived in the
-     * (now hidden) background texture. Draw a frosted track plus a bright fill instead.
-     * Coordinates here are screen-space (vanilla draws these from extractBackground).
-     */
-    @Unique
-    private boolean mya_glass_gui$handleCookingProgress(Identifier sprite, int spriteWidth, int spriteHeight, int x, int y, int width, int height) {
-        String path = sprite.getPath();
-        boolean arrow = path.endsWith("/burn_progress");
-        boolean flame = path.endsWith("/lit_progress");
-        if (!arrow && !flame) {
-            return false;
-        }
-        if (!(path.startsWith("container/furnace/") || path.startsWith("container/blast_furnace/") || path.startsWith("container/smoker/"))) {
-            return false;
-        }
-        GuiGraphicsExtractor g = (GuiGraphicsExtractor)(Object) this;
-        if (arrow) {
-            int trackW = spriteWidth - 4;
-            int trackX = x + 2;
-            int trackY = y + (spriteHeight - 6) / 2;
-            mya_glass_gui$pill(g, trackX, trackY, trackW, 6, 0x40FFFFFF);
-            int fillW = Math.round(trackW * (width / (float) spriteWidth));
-            if (fillW >= 2) {
-                mya_glass_gui$pill(g, trackX, trackY, fillW, 6, 0xF2FFFFFF);
-            }
-        } else {
-            int trackH = spriteHeight;
-            int trackX = x + (spriteWidth - 6) / 2;
-            int trackTop = y + height - trackH;
-            mya_glass_gui$pill(g, trackX, trackTop, 6, trackH, 0x40FFFFFF);
-            if (height >= 2) {
-                mya_glass_gui$pill(g, trackX, y, 6, height, 0xF2FFB347);
-            }
-        }
-        return true;
-    }
-
-    /** Fully rounded bar built from row insets (no texture needed). */
-    @Unique
-    private static void mya_glass_gui$pill(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        int r = Math.min(w, h) / 2;
-        for (int row = 0; row < h; row++) {
-            int d = Math.min(row, h - 1 - row);
-            int inset = d >= r ? 0 : r - (int) Math.floor(Math.sqrt((double) r * r - (double) (r - d - 0.5) * (r - d - 0.5)));
-            if (w - 2 * inset > 0) {
-                g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
-            }
         }
     }
 

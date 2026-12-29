@@ -357,6 +357,26 @@ public abstract class DrawContextMixin {
                 .render();
     }
 
+    /** Recipe cells get the same lens highlight as inventory slots when the mouse is over them. */
+    @Unique
+    private void mya_glass_gui$renderRecipeCellHover(int x, int y, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        org.lwjgl.glfw.GLFW.glfwGetCursorPos(mc.getWindow().handle(), mx, my);
+        double gx = mx[0] * mc.getWindow().getGuiScaledWidth() / Math.max(1, mc.getWindow().getScreenWidth());
+        double gy = my[0] * mc.getWindow().getGuiScaledHeight() / Math.max(1, mc.getWindow().getScreenHeight());
+        if (gx < x || gx >= x + w || gy < y || gy >= y + h) {
+            return;
+        }
+        ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
+                .dimensions(x + w / 2 - 11, y + h / 2 - 11, 22, 22)
+                .cornerRadius(6f)
+                .style(WidgetStyle.lens().layer(3))
+                .screenSpace()
+                .render();
+    }
+
     @Unique
     private boolean mya_glass_gui$handleContainerSprite(Identifier sprite, int x, int y, int width, int height) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
@@ -433,6 +453,7 @@ public abstract class DrawContextMixin {
         }
 
         if (path.startsWith("recipe_book/slot_")) {
+            mya_glass_gui$renderRecipeCellHover(x, y, width, height);
             // Drawn as one glass plate under the whole grid (RecipeBookComponentMixin).
             return true;
         }

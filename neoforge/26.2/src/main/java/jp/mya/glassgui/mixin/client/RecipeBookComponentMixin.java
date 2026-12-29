@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
@@ -31,9 +33,9 @@ public abstract class RecipeBookComponentMixin {
 
         int x = this.getXOrigin();
         int y = this.getYOrigin();
-        // 4px narrower than vanilla so the two black vertical rims do not merge into one thick line.
+        // Centred on the recipe content (x+73.5) and 4px clear of the container so the two black rims do not merge.
         ReGlassApi.create(context)
-                .dimensions(x, y, 143, 166)
+                .dimensions(x + 4, y, 139, 166)
                 .cornerRadius(6)
                 .style(WidgetStyle.create().layer(1))
                 .screenSpace()
@@ -46,6 +48,31 @@ public abstract class RecipeBookComponentMixin {
                 .style(WidgetStyle.create().layer(2))
                 .screenSpace()
                 .render();
+    }
+
+    // Vanilla puts the search box + filter button 7px right of the recipe grid's centre; move them so the whole panel is centred.
+    @Inject(method = "initVisuals", at = @At("TAIL"), require = 0)
+    private void mya_glass_gui$centerSearchRow(CallbackInfo ci) {
+        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
+        if (!cfg.features.enableRedesign || !cfg.features.containers) {
+            return;
+        }
+        int xo = this.getXOrigin();
+        try {
+            for (java.lang.reflect.Field f : RecipeBookComponent.class.getDeclaredFields()) {
+                if (!AbstractWidget.class.isAssignableFrom(f.getType())) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object o = f.get(this);
+                if (o instanceof EditBox box) {
+                    box.setX(xo + 18);
+                } else if (o instanceof AbstractWidget w && w.getX() == xo + 110) {
+                    w.setX(xo + 103);
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
     }
 
     @Unique

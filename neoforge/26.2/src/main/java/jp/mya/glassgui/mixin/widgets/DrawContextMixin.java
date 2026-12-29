@@ -80,9 +80,116 @@ public abstract class DrawContextMixin {
             at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$onDrawSlicedSprite(RenderPipeline pipeline, Identifier sprite, int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height, CallbackInfo ci) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
+        if (cfg.features.enableRedesign && cfg.features.containers
+                && mya_glass_gui$handleCookingProgress(sprite, spriteWidth, spriteHeight, u, v, x, y, width, height)) {
+            ci.cancel();
+            return;
+        }
         if (cfg.features.enableRedesign && cfg.features.containers && mya_glass_gui$handleSlicedContainerSprite(sprite, x, y, width, height)) {
             ci.cancel();
         }
+    }
+
+    // Vanilla 26.2's flame/arrow sprites are opaque (they carry the GUI-gray plate). These maps drop the gray and
+    // keep the shapes/colors: . skip, W white, d shade, o orange, y yellow, r red, w white(flame).
+    @Unique
+    private static final String[] MYA_ARROW = {
+            "...............W........",
+            "...............WW.......",
+            "...............WWW......",
+            "...............WWWW.....",
+            "...............WWWWW....",
+            "...............WWWWWW...",
+            ".WWWWWWWWWWWWWWWWWWWWW..",
+            ".WWWWWWWWWWWWWWWWWWWWWW.",
+            ".WWWWWWWWWWWWWWWWWWWWWd.",
+            ".ddddddddddddddWWWWWWd..",
+            "...............WWWWWd...",
+            "...............WWWWd....",
+            "...............WWWd.....",
+            "...............WWd......",
+            "...............Wd.......",
+            "...............d........"
+    };
+    @Unique
+    private static final String[] MYA_FLAME = {
+            ".r.........r..",
+            ".or...r...rod.",
+            "..o...o...o.d.",
+            ".ryd..yr..yr..",
+            ".oyd...o..yo..",
+            ".ywd..rod.wyd.",
+            "ryod..yod.oyr.",
+            "owrd.rwyd.ryod",
+            "ywd..oyrd..wyd",
+            "wwo..owdd.owyd",
+            "rwyd.ywd..ywrd",
+            ".wwd.ywy..wwd.",
+            "owod.owwd.owo.",
+            ".ddd..ddd..ddd"
+    };
+
+    @Unique
+    private static int mya_glass_gui$cookingColor(char c, boolean lit) {
+        int a = lit ? 0xFF000000 : 0x40000000;
+        return switch (c) {
+            case 'W', 'w' -> (lit ? 0xF2000000 : 0x55000000) | 0xFFFFFF;
+            case 'd' -> lit ? 0x70000000 : 0x38000000;
+            case 'o' -> a | 0xFFB600;
+            case 'y' -> a | 0xFFFF1F;
+            case 'r' -> a | 0xD84C45;
+            default -> 0;
+        };
+    }
+
+    @Unique
+    private static void mya_glass_gui$drawPattern(GuiGraphicsExtractor g, String[] map, int originX, int originY,
+                                                  int fromX, int fromY, int toX, int toY, boolean lit) {
+        for (int py = Math.max(0, fromY); py < Math.min(map.length, toY); py++) {
+            String row = map[py];
+            int px = Math.max(0, fromX);
+            int end = Math.min(row.length(), toX);
+            while (px < end) {
+                int color = mya_glass_gui$cookingColor(row.charAt(px), lit);
+                if (color == 0) {
+                    px++;
+                    continue;
+                }
+                char ch = row.charAt(px);
+                int run = px + 1;
+                while (run < end && row.charAt(run) == ch) {
+                    run++;
+                }
+                g.fill(originX + px, originY + py, originX + run, originY + py + 1, color);
+                px = run;
+            }
+        }
+    }
+
+    /** Furnace / blast furnace / smoker flame + arrow: same shapes as vanilla, minus the opaque gray plate. */
+    @Unique
+    private boolean mya_glass_gui$handleCookingProgress(Identifier sprite, int spriteWidth, int spriteHeight, int u, int v,
+                                                        int x, int y, int width, int height) {
+        String path = sprite.getPath();
+        boolean arrow = path.endsWith("/burn_progress");
+        boolean flame = path.endsWith("/lit_progress");
+        if (!arrow && !flame) {
+            return false;
+        }
+        if (!(path.startsWith("container/furnace/") || path.startsWith("container/blast_furnace/") || path.startsWith("container/smoker/"))) {
+            return false;
+        }
+        String[] map = arrow ? MYA_ARROW : MYA_FLAME;
+        if (map[0].length() != spriteWidth || map.length != spriteHeight) {
+            return false;
+        }
+        GuiGraphicsExtractor g = (GuiGraphicsExtractor)(Object) this;
+        int originX = x - u;
+        int originY = y - v;
+        // faint "empty" shape for the whole sprite, then the lit part on top
+        mya_glass_gui$drawPattern(g, map, originX, originY, 0, 0, spriteWidth, spriteHeight, false);
+        mya_glass_gui$drawPattern(g, map, originX, originY, u, v, u + width, v + height, true);
+        return true;
     }
 
     @Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V",

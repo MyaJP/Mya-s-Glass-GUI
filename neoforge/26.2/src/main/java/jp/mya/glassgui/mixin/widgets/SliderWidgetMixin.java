@@ -54,9 +54,10 @@ public abstract class SliderWidgetMixin extends AbstractWidget {
         boolean knobHovered = mouseX >= knobX && mouseX < knobX + 4 && mouseY >= getY() && mouseY < getY() + getHeight();
         boolean focus = this.isFocused();
 
-        ReGlassApi.create(context).fromWidget(this).hover(hoveredBg ? 1f : 0f).focus(focus ? 1f : 0f).render();
+        ReGlassApi.create(context).fromWidget(this).cornerRadius(0.5f * Math.min(getWidth(), getHeight())).hover(hoveredBg ? 1f : 0f).focus(focus ? 1f : 0f).render();
         ReGlassApi.create(context)
                 .size(4, getHeight())
+                .cornerRadius(2f)
                 .position(knobX, getY())
                 .style(knobStyle)
                 .hover(knobHovered ? 1f : 0f)

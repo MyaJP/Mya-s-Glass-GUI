@@ -458,7 +458,7 @@ public abstract class DrawContextMixin {
             int cy = y + height / 2;
             ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                     .dimensions(cx - size / 2, cy - size / 2, size, size)
-                    .cornerRadius(Math.min(6f, size * 0.5f))
+                    .cornerRadius(size * 0.5f)
                     .hover(selected ? 1f : 0f)
                     .style(WidgetStyle.create()
                             .tint(0x000000, selected ? 0.22f : 0.12f)
@@ -625,7 +625,7 @@ public abstract class DrawContextMixin {
         int cy = y + height / 2;
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(cx - size / 2, cy - size / 2, size, size)
-                .cornerRadius(Math.min(6f, size * 0.5f))
+                .cornerRadius(size * 0.5f)
                 .hover(hover)
                 .style(WidgetStyle.create()
                         .tint(0x000000, hover > 0f ? 0.20f : 0.12f)

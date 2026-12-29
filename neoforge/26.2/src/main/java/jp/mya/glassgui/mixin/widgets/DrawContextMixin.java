@@ -349,9 +349,11 @@ public abstract class DrawContextMixin {
             offY = acc.mya_glass_gui$topPos();
         }
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                .dimensions(offX + localCenterX - 9, offY + localCenterY - 9, 18, 18)
-                .cornerRadius(6f)
-                .hover(1f)
+                // Same look as the hotbar selector: 22x22 circle, focus illumination, own layer (above slot plates).
+                .dimensions(offX + localCenterX - 11, offY + localCenterY - 11, 22, 22)
+                .cornerRadius(11f)
+                .style(new WidgetStyle().smoothing(-0.005f).layer(3))
+                .focus(1f)
                 .screenSpace()
                 .render();
     }

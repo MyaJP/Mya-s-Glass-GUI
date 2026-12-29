@@ -153,7 +153,9 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     private List<int[]> mya_glass_gui$getSlotGroups() {
         List<Slot> slots = new ArrayList<>();
         for (Slot slot : this.menu.slots) {
-            if (slot.isActive()) {
+            // Skip parked slots (e.g. the creative screen moves hidden slots far off-screen).
+            boolean nearGui = slot.x > -100 && slot.x < this.imageWidth + 100 && slot.y > -100 && slot.y < 600;
+            if (slot.isActive() && nearGui) {
                 slots.add(slot);
             }
         }

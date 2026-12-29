@@ -260,6 +260,8 @@ void main() {
             vec4 o0 = Optics0[idx];
             vec4 o1 = Optics1[idx];
             vec4 tint = Tints[idx];
+            // Untinted glass gets a faint white veil (~10% effective: 0.125 * 0.8), as on the real thing.
+            if (tint.a < 0.001) tint = vec4(1.0, 1.0, 1.0, 0.125);
             vec4 extra = Extra0[idx];
 
             float refThickness = o0.x;

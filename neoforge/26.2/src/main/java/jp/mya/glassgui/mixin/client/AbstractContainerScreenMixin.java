@@ -111,11 +111,12 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
         for (int[] group : mya_glass_gui$getSlotGroups()) {
-            int w = group[2] - group[0] - 2;
-            int h = group[3] - group[1] - 2;
+            final int grow = 3; // between the item area (0) and the full panel padding (5)
+            int w = group[2] - group[0] - 2 + grow * 2;
+            int h = group[3] - group[1] - 2 + grow * 2;
             ReGlassApi.create(context)
-                    .dimensions(this.leftPos + group[0], this.topPos + group[1], w, h)
-                    .cornerRadius(Math.min(6f, Math.min(w, h) * 0.3f))
+                    .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, w, h)
+                    .cornerRadius(Math.min(8f, Math.min(w, h) * 0.3f))
                     .style(WidgetStyle.create().layer(2))
                     .screenSpace()
                     .render();

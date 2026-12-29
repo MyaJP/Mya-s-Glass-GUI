@@ -25,7 +25,7 @@ jobs:
         run: |
           mkdir -p out
           find ~/.gradle neoforge -name '*.jar' 2>/dev/null | grep -iE "client|minecraft|merged|neoforge-26" | head -40 > out/jars.txt
-          J=$(find ~/.gradle neoforge -name '*client-patched*.jar' -o -name 'minecraft-client*.jar' 2>/dev/null | head -1)
+          J=neoforge/26.2/build/moddev/artifacts/minecraft-patched-26.2.0.93.jar
           echo "using $J" >> out/jars.txt
           for c in net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.client.gui.GuiGraphicsExtractor; do
             javap -p -c -classpath "$J" $c > out/$c.txt 2>&1 || true

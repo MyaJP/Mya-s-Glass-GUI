@@ -1,7 +1,10 @@
 package jp.mya.glassgui.mixin.widgets;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import jp.mya.glassgui.mixin.accessor.AbstractContainerScreenAccessor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -85,7 +88,7 @@ public abstract class DrawContextMixin {
     @Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V",
             at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$onBlitTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int sourceWidth, int sourceHeight, int textureWidth, CallbackInfo ci) {
-        if (mya_glass_gui$shouldSkipContainerTexture(texture, width, height)) {
+        if (mya_glass_gui$shouldSkipContainerTexture(texture, x, y, width, height)) {
             ci.cancel();
         }
     }
@@ -97,7 +100,7 @@ public abstract class DrawContextMixin {
             ci.cancel();
             return;
         }
-        if (mya_glass_gui$shouldSkipContainerTexture(texture, width, height)) {
+        if (mya_glass_gui$shouldSkipContainerTexture(texture, x, y, width, height)) {
             ci.cancel();
         }
     }
@@ -109,7 +112,7 @@ public abstract class DrawContextMixin {
             ci.cancel();
             return;
         }
-        if (mya_glass_gui$shouldSkipContainerTexture(texture, width, height)) {
+        if (mya_glass_gui$shouldSkipContainerTexture(texture, x, y, width, height)) {
             ci.cancel();
         }
     }
@@ -121,7 +124,7 @@ public abstract class DrawContextMixin {
             ci.cancel();
             return;
         }
-        if (mya_glass_gui$shouldSkipContainerTexture(texture, width, height)) {
+        if (mya_glass_gui$shouldSkipContainerTexture(texture, x, y, width, height)) {
             ci.cancel();
         }
     }
@@ -171,7 +174,7 @@ public abstract class DrawContextMixin {
     }
 
     @Unique
-    private boolean mya_glass_gui$shouldSkipContainerTexture(Identifier texture, int width, int height) {
+    private boolean mya_glass_gui$shouldSkipContainerTexture(Identifier texture, int x, int y, int width, int height) {
         if (!ReGlassConfig.INSTANCE.features.enableRedesign || !ReGlassConfig.INSTANCE.features.containers) {
             return false;
         }
@@ -180,11 +183,56 @@ public abstract class DrawContextMixin {
         }
 
         String path = texture.getPath();
-        return path.contains("textures/gui/container/")
+        if (path.contains("textures/gui/container/")
                 || path.contains("textures/gui/recipe_book")
                 || path.contains("textures/gui/sprites/container/")
                 || path.contains("container/")
-                || path.contains("recipe_book");
+                || path.contains("recipe_book")) {
+            return true;
+        }
+
+        // Other mods' container screens: their background texture is drawn at the screen's top-left corner.
+        if (path.startsWith("textures/gui/")
+                && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen) {
+            AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+            return x == acc.mya_glass_gui$leftPos() && y == acc.mya_glass_gui$topPos();
+        }
+        return false;
+    }
+
+    @Inject(method = "fill(IIIII)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void mya_glass_gui$onFill(int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
+        if (mya_glass_gui$replaceSlotHighlight(x0, y0, x1, y1, color)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "fillGradient(IIIIII)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void mya_glass_gui$onFillGradient(int x0, int y0, int x1, int y1, int from, int to, CallbackInfo ci) {
+        if (from == to && mya_glass_gui$replaceSlotHighlight(x0, y0, x1, y1, from)) {
+            ci.cancel();
+        }
+    }
+
+    /** Vanilla's white 16x16 slot hover square becomes a soft glass glow. */
+    @Unique
+    private boolean mya_glass_gui$replaceSlotHighlight(int x0, int y0, int x1, int y1, int color) {
+        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
+        if (!cfg.features.enableRedesign || !cfg.features.containers) {
+            return false;
+        }
+        if (color != 0x80FFFFFF || x1 - x0 != 16 || y1 - y0 != 16) {
+            return false;
+        }
+        if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) {
+            return false;
+        }
+        ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
+                .dimensions(x0 - 1, y0 - 1, 18, 18)
+                .cornerRadius(6f)
+                .hover(1f)
+                .render();
+        return true;
     }
 
     @Unique

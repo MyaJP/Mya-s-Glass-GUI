@@ -12,6 +12,7 @@
     "requireAnnotations": true
   },
   "client": [
+    "accessor.AbstractContainerScreenAccessor",
     "accessor.DrawContextAccessor",
     "accessor.BeaconScreenButtonAccessor",
     "accessor.GameRendererAccessor",

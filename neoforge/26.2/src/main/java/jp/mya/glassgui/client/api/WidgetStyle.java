@@ -46,6 +46,19 @@ public class WidgetStyle {
 
     public static WidgetStyle create() { return new WidgetStyle(); }
 
+    /** Selection highlight like Apple's Liquid Glass lens: almost clear, strong edge refraction with rainbow dispersion. */
+    public static WidgetStyle lens() {
+        return new WidgetStyle()
+                .tint(0xFFFFFF, 0.004f)
+                .smoothing(-0.005f)
+                .refractionThickness(14f)
+                .refractionFactor(1.55f)
+                .refractionDispersion(18f)
+                .fresnelRange(39.71f)
+                .fresnelHardness(20f)
+                .fresnelFactor(20f);
+    }
+
     public WidgetStyle tint(int color, float alpha) { this.hasTint = true; this.tintColor = color; this.tintAlpha = alpha; return this; }
     public WidgetStyle smoothing(float factor) { this.hasSmoothing = true; this.smoothingFactor = factor; return this; }
     public WidgetStyle layer(int v) { this.hasLayer = true; this.layer = v; return this; }

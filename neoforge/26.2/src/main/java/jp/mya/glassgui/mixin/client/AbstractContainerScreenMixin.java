@@ -110,7 +110,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
                 h = 22;
                 radius = 11f;
             } else {
-                final int grow = 1; // plate = the 18px slot cells (same footprint as the earlier shadow plate)
+                final int grow = 0; // plate hugs the 16px item area (first plate size)
                 x = this.leftPos + group[0] - grow;
                 y = this.topPos + group[1] - grow;
                 w = gw - 2 + grow * 2;

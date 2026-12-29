@@ -91,13 +91,12 @@ public abstract class InGameHudMixin {
 
         int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
 
-        WidgetStyle selectorStyle = new WidgetStyle().smoothing(-0.005f).layer(1);
+        WidgetStyle selectorStyle = WidgetStyle.lens().layer(1);
 
         ReGlassApi.create(context)
                 .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
                 .cornerRadius(0.5f * hotbarHeight)
                 .style(selectorStyle)
-                .focus(1f)
                 .render();
 
         for (int i = 0; i < 9; ++i) {

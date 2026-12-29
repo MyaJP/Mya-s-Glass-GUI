@@ -227,12 +227,26 @@ public abstract class DrawContextMixin {
         if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) {
             return false;
         }
+        mya_glass_gui$renderSlotGlow(x0 + 8, y0 + 8);
+        return true;
+    }
+
+    /** Slot coordinates are container-local; glass elements are drawn in screen space. */
+    @Unique
+    private void mya_glass_gui$renderSlotGlow(int localCenterX, int localCenterY) {
+        int offX = 0;
+        int offY = 0;
+        if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen) {
+            AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+            offX = acc.mya_glass_gui$leftPos();
+            offY = acc.mya_glass_gui$topPos();
+        }
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                .dimensions(x0 - 1, y0 - 1, 18, 18)
+                .dimensions(offX + localCenterX - 9, offY + localCenterY - 9, 18, 18)
                 .cornerRadius(6f)
                 .hover(1f)
+                .screenSpace()
                 .render();
-        return true;
     }
 
     @Unique
@@ -246,13 +260,7 @@ public abstract class DrawContextMixin {
         if (path.equals("container/slot_highlight_back") || path.equals("container/slot_highlight_front")) {
             // Vanilla's square slot hover becomes one soft glass glow (drawn once, on the "back" layer).
             if (path.endsWith("back")) {
-                int cx = x + width / 2;
-                int cy = y + height / 2;
-                ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                        .dimensions(cx - 9, cy - 9, 18, 18)
-                        .cornerRadius(6f)
-                        .hover(1f)
-                        .render();
+                mya_glass_gui$renderSlotGlow(x + width / 2, y + height / 2);
             }
             return true;
         }

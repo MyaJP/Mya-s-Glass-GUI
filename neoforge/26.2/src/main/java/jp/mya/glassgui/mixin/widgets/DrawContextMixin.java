@@ -348,6 +348,16 @@ public abstract class DrawContextMixin {
             offX = acc.mya_glass_gui$leftPos();
             offY = acc.mya_glass_gui$topPos();
         }
+        // Vanilla also paints this square on every slot a drag passes over; only the slot under the cursor gets the lens.
+        Minecraft mc = Minecraft.getInstance();
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        org.lwjgl.glfw.GLFW.glfwGetCursorPos(mc.getWindow().handle(), cx, cy);
+        double gx = cx[0] * mc.getWindow().getGuiScaledWidth() / Math.max(1, mc.getWindow().getScreenWidth());
+        double gy = cy[0] * mc.getWindow().getGuiScaledHeight() / Math.max(1, mc.getWindow().getScreenHeight());
+        if (Math.abs(gx - (offX + localCenterX)) > 9 || Math.abs(gy - (offY + localCenterY)) > 9) {
+            return;
+        }
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 // Same look as the hotbar selector: 22x22 circle, focus illumination, own layer (above slot plates).
                 .dimensions(offX + localCenterX - 11, offY + localCenterY - 11, 22, 22)

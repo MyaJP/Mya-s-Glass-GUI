@@ -109,7 +109,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
                 y = this.topPos + group[1] - grow;
                 w = gw - 2 + grow * 2;
                 h = gh - 2 + grow * 2;
-                radius = Math.min(12f, Math.max(6f, Math.min(w, h) * 0.22f));
+                radius = 6f; // same corner curve as the highlight and the HUD hotbar
             }
             ReGlassApi.create(context)
                     .dimensions(x, y, w, h)

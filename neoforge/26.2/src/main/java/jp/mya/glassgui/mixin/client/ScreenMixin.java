@@ -35,10 +35,12 @@ public class ScreenMixin {
         }
     }
 
-    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"), require = 0)
+    // Glass plates go into the background stratum, ahead of the background sprites (arrows, avatar, map), so those stay crisp.
+    @Inject(method = "extractBackground", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$platesFirst(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if ((Object) this instanceof jp.mya.glassgui.client.ContainerPlates plates) {
             plates.mya_glass_gui$drawPlates(context);
+            jp.mya.glassgui.client.PlateFrame.drawn = true;
         }
     }
 }

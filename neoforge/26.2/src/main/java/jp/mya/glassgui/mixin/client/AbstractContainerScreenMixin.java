@@ -95,13 +95,32 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
         for (int[] group : mya_glass_gui$getSlotGroups()) {
-            final int grow = 3; // between the item area (0) and the full panel padding (5)
-            int w = group[2] - group[0] - 2 + grow * 2;
-            int h = group[3] - group[1] - 2 + grow * 2;
+            int gw = group[2] - group[0];
+            int gh = group[3] - group[1];
+            int x;
+            int y;
+            int w;
+            int h;
+            float radius;
+            if (mya_glass_gui$isHotbarGroup(gw, gh)) {
+                // Same shape as the HUD hotbar: a full pill, 22px tall (3px around the 16px items).
+                x = this.leftPos + group[0] - 3;
+                y = this.topPos + group[1] - 3;
+                w = gw - 2 + 6;
+                h = 22;
+                radius = 11f;
+            } else {
+                final int grow = 1; // plate = the 18px slot cells (same footprint as the earlier shadow plate)
+                x = this.leftPos + group[0] - grow;
+                y = this.topPos + group[1] - grow;
+                w = gw - 2 + grow * 2;
+                h = gh - 2 + grow * 2;
+                radius = Math.min(8f, Math.min(w, h) * 0.3f);
+            }
             ReGlassApi.create(context)
-                    .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, w, h)
-                    .cornerRadius(Math.min(8f, Math.min(w, h) * 0.3f))
-                    .style(mya_glass_gui$panelStyle(group, group[2] - group[0], group[3] - group[1]).layer(2))
+                    .dimensions(x, y, w, h)
+                    .cornerRadius(radius)
+                    .style(mya_glass_gui$panelStyle(group, gw, gh).layer(2))
                     .screenSpace()
                     .render();
         }

@@ -79,6 +79,11 @@ vec3 sdgBox(in vec2 p, in vec2 b, vec4 ra) {
     return vec3(dist, s * n);
 }
 
+float wellSdf(vec2 p, float halfSize, float r) {
+    vec2 q = abs(p) - vec2(halfSize - r);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
 SDFResult opSmoothUnion(in SDFResult a, in SDFResult b, in float k) {
     if (k == 0.0) return (a.dist < b.dist) ? a : b;
     float h = clamp(0.5 + 0.5 * (a.dist - b.dist) / k, 0.0, 1.0);
@@ -257,11 +262,43 @@ void main() {
             int idx = f.index;
             if (idx < 0) continue;
 
+            // Slot wells (not glass): a row of thin recessed cells, smooth and resolution-independent.
+            if (Smoothings[idx].y > 0.5) {
+                float pitch = Smoothings[idx].z;
+                float halfSize = Smoothings[idx].w;
+                vec4 wr = Rects[idx];
+                vec2 lp = coord - wr.xy;
+                float cell = floor(lp.x / pitch);
+                float cells = floor(wr.z / pitch + 0.5);
+                if (cell >= 0.0 && cell < cells) {
+                    float u = pitch / 18.0;
+                    vec2 pc = lp - vec2((cell + 0.5) * pitch, 0.5 * wr.w);
+                    float rr0 = 3.0 * u;
+                    float dwell = wellSdf(pc, halfSize, rr0);
+                    float cov = clamp(0.5 - dwell, 0.0, 1.0);
+                    if (cov > 0.0) {
+                        vec2 gr = vec2(wellSdf(pc + vec2(1.0, 0.0), halfSize, rr0) - wellSdf(pc - vec2(1.0, 0.0), halfSize, rr0),
+                                       wellSdf(pc + vec2(0.0, 1.0), halfSize, rr0) - wellSdf(pc - vec2(0.0, 1.0), halfSize, rr0));
+                        vec2 wn = gr / max(length(gr), 1e-4);
+                        float depth = max(-dwell, 0.0);
+                        vec3 wc = currentColor * (1.0 - 0.13);
+                        float topShade = clamp(wn.y, 0.0, 1.0) * exp(-depth / (0.6 * u)) * 0.16;
+                        float botLight = clamp(-wn.y, 0.0, 1.0) * exp(-depth / (0.5 * u)) * 0.20;
+                        wc = mix(wc, vec3(0.0), topShade);
+                        wc = mix(wc, vec3(1.0), botLight);
+                        currentColor = mix(currentColor, wc, cov);
+                    }
+                }
+                continue;
+            }
+
             vec4 o0 = Optics0[idx];
             vec4 o1 = Optics1[idx];
             vec4 tint = Tints[idx];
-            // Untinted glass gets a faint white veil (~10% effective: 0.125 * 0.8), as on the real thing.
+            // Glass gets a faint white veil (~10% effective: 0.125 * 0.8), as on the real thing.
+            // Untinted glass and dark-tinted panels both turn white; a darker tint adds a little more white.
             if (tint.a < 0.001) tint = vec4(1.0, 1.0, 1.0, 0.125);
+            else if (dot(tint.rgb, vec3(1.0)) < 0.02) tint = vec4(1.0, 1.0, 1.0, 0.125 + max(tint.a - 0.16, 0.0) * 0.4);
             vec4 extra = Extra0[idx];
 
             float refThickness = o0.x;

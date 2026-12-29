@@ -4,6 +4,7 @@ import jp.mya.glassgui.client.runtime.ReGlassAnim;
 
 public class WidgetStyle {
 
+    private boolean well;
     private boolean hasTint;
     private int tintColor;
     private float tintAlpha;
@@ -48,6 +49,8 @@ public class WidgetStyle {
 
     public WidgetStyle tint(int color, float alpha) { this.hasTint = true; this.tintColor = color; this.tintAlpha = alpha; return this; }
     public WidgetStyle smoothing(float factor) { this.hasSmoothing = true; this.smoothingFactor = factor; return this; }
+    public WidgetStyle well() { this.well = true; return this; }
+    public boolean isWell() { return well; }
     public WidgetStyle layer(int v) { this.hasLayer = true; this.layer = v; return this; }
     public WidgetStyle fadeKey(long key) { this.hasFadeKey = true; this.fadeKey = key; return this; }
     public WidgetStyle blurRadius(int radius) { this.hasBlurRadius = true; this.blurRadius = Math.max(1, radius); return this; }

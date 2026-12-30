@@ -20,8 +20,9 @@ import jp.mya.glassgui.mixin.accessor.BeaconScreenButtonAccessor;
 public abstract class BeaconPowerButtonMixin {
     @Shadow private Identifier sprite;
 
-    @Unique private static double mya_glass_gui$selectedBlobX = Double.NaN;
-    @Unique private static double mya_glass_gui$selectedBlobY = Double.NaN;
+    // One sliding blob per power group (primary / secondary): both groups can have a selected button at once.
+    @Unique private static final double[] mya_glass_gui$selectedBlobX = { Double.NaN, Double.NaN };
+    @Unique private static final double[] mya_glass_gui$selectedBlobY = { Double.NaN, Double.NaN };
 
     @Inject(method = "extractIcon", at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$renderInactiveEffectIcon(GuiGraphicsExtractor context, CallbackInfo ci) {
@@ -32,14 +33,15 @@ public abstract class BeaconPowerButtonMixin {
 
         AbstractWidget widget = (AbstractWidget)(Object) this;
         if (widget.active && ((BeaconScreenButtonAccessor) this).mya_glass_gui$isSelected()) {
+            int group = widget.getX() + widget.getWidth() / 2 > Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2 ? 1 : 0;
             int targetX = widget.getX() + 1;
             int targetY = widget.getY() + 1;
-            if (Double.isNaN(mya_glass_gui$selectedBlobX)
-                    || Double.isNaN(mya_glass_gui$selectedBlobY)
-                    || Math.abs(mya_glass_gui$selectedBlobX - targetX) > 80
-                    || Math.abs(mya_glass_gui$selectedBlobY - targetY) > 80) {
-                mya_glass_gui$selectedBlobX = targetX;
-                mya_glass_gui$selectedBlobY = targetY;
+            if (Double.isNaN(mya_glass_gui$selectedBlobX[group])
+                    || Double.isNaN(mya_glass_gui$selectedBlobY[group])
+                    || Math.abs(mya_glass_gui$selectedBlobX[group] - targetX) > 80
+                    || Math.abs(mya_glass_gui$selectedBlobY[group] - targetY) > 80) {
+                mya_glass_gui$selectedBlobX[group] = targetX;
+                mya_glass_gui$selectedBlobY[group] = targetY;
             }
 
             double deltaTicks = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
@@ -48,11 +50,11 @@ public abstract class BeaconPowerButtonMixin {
             double alpha = 1.0 - Math.exp(-deltaSeconds / tau);
             if (alpha < 0.0) alpha = 0.0;
             if (alpha > 1.0) alpha = 1.0;
-            mya_glass_gui$selectedBlobX += (targetX - mya_glass_gui$selectedBlobX) * alpha;
-            mya_glass_gui$selectedBlobY += (targetY - mya_glass_gui$selectedBlobY) * alpha;
+            mya_glass_gui$selectedBlobX[group] += (targetX - mya_glass_gui$selectedBlobX[group]) * alpha;
+            mya_glass_gui$selectedBlobY[group] += (targetY - mya_glass_gui$selectedBlobY[group]) * alpha;
 
             ReGlassApi.create(context)
-                    .dimensions((int) Math.round(mya_glass_gui$selectedBlobX), (int) Math.round(mya_glass_gui$selectedBlobY), 20, 20)
+                    .dimensions((int) Math.round(mya_glass_gui$selectedBlobX[group]), (int) Math.round(mya_glass_gui$selectedBlobY[group]), 20, 20)
                     .cornerRadius(6)
                     .hover(0.9f)
                     .style(WidgetStyle.create().tint(0x000000, 0.16f).layer(2))

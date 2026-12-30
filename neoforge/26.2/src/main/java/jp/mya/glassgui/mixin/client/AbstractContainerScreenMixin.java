@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.inventory.CrafterMenu;
@@ -84,6 +85,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             mya_glass_gui$spaceLoomSlots();
         } else if (this.menu instanceof EnchantmentMenu) {
             mya_glass_gui$spaceEnchantmentSlots();
+        } else if (this.menu instanceof AbstractFurnaceMenu) {
+            mya_glass_gui$alignFurnaceSlotsToFlame();
         }
         mya_glass_gui$spaceGenericHotbar();
     }
@@ -463,6 +466,18 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$setSlotPosition(2, 112, 45);
         mya_glass_gui$setSlotPosition(3, 79, 10);
         mya_glass_gui$setSlotPosition(4, 23, 26);
+    }
+
+    // The vanilla flame sprite is 1px left of the input/fuel slot centre; keep the flame where vanilla draws it and move the slots.
+    @Unique
+    private void mya_glass_gui$alignFurnaceSlotsToFlame() {
+        for (int i = 0; i < 2 && i < this.menu.slots.size(); i++) {
+            Slot slot = this.menu.slots.get(i);
+            int[] original = mya_glass_gui$originalSlotPositions.get(slot);
+            if (original != null) {
+                mya_glass_gui$setSlotPosition(slot, original[0] - 1, original[1]);
+            }
+        }
     }
 
     @Unique

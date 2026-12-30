@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.Slot;
  * signs are baked into those background textures. This redraws them between the (possibly moved) slots.
  */
 public final class ProgressMarks {
-    private static final int FILL = 0x66FFFFFF;
+    private static final int FILL = 0xA6FFFFFF;
 
     /** Centre of the arrow drawn this frame (for the white error cross), or MIN_VALUE if none. */
     public static int arrowCx = Integer.MIN_VALUE;
@@ -48,7 +48,7 @@ public final class ProgressMarks {
                 if (ch == '.') {
                     continue;
                 }
-                int color = ch == 'b' ? 0xF5FFFFFF : 0xCC7A7A7A;
+                int color = ch == 'b' ? 0xE6FFFFFF : 0xE6BDBDBD;
                 g.fill(ox + c * 2, oy + r * 2, ox + c * 2 + 2, oy + r * 2 + 2, color);
             }
         }

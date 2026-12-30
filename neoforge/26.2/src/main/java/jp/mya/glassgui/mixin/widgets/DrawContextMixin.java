@@ -413,9 +413,16 @@ public abstract class DrawContextMixin {
             return true;
         }
 
-        if (path.equals("container/villager/out_of_stock")
-                || (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon"))) {
+        if (path.equals("container/villager/out_of_stock")) {
             mya_glass_gui$renderTradeArrowOutOfStock(x, y, width, height);
+            return true;
+        }
+        if (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon")) {
+            // The arrow itself is drawn by ProgressMarks; put a white cross on it.
+            boolean has = jp.mya.glassgui.client.ProgressMarks.arrowCx != Integer.MIN_VALUE;
+            jp.mya.glassgui.client.ProgressMarks.cross((GuiGraphicsExtractor)(Object) this,
+                    has ? jp.mya.glassgui.client.ProgressMarks.arrowCx : x + width / 2,
+                    has ? jp.mya.glassgui.client.ProgressMarks.arrowCy : y + height / 2);
             return true;
         }
 

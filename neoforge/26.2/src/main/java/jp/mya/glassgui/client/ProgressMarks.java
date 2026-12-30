@@ -17,10 +17,29 @@ import net.minecraft.world.inventory.Slot;
 public final class ProgressMarks {
     private static final int FILL = 0x66FFFFFF;
 
+    /** Centre of the arrow drawn this frame (for the white error cross), or MIN_VALUE if none. */
+    public static int arrowCx = Integer.MIN_VALUE;
+    public static int arrowCy = Integer.MIN_VALUE;
+
     private ProgressMarks() {
     }
 
+    /** White cross (with a faint dark outline) used instead of vanilla's red-X error sprites. */
+    public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
+        for (int pass = 0; pass < 2; pass++) {
+            int ox = pass == 0 ? 1 : 0;
+            int oy = pass == 0 ? 1 : 0;
+            int color = pass == 0 ? 0x66000000 : 0xF2FFFFFF;
+            for (int i = 0; i < 11; i++) {
+                g.fill(cx - 5 + i + ox, cy - 5 + i + oy, cx - 3 + i + ox, cy - 4 + i + oy, color);
+                g.fill(cx + 4 - i + ox, cy - 5 + i + oy, cx + 6 - i + ox, cy - 4 + i + oy, color);
+            }
+        }
+    }
+
     public static void draw(GuiGraphicsExtractor g, AbstractContainerMenu menu, int leftPos, int topPos) {
+        arrowCx = Integer.MIN_VALUE;
+        arrowCy = Integer.MIN_VALUE;
         if (menu instanceof CraftingMenu) {
             int gridRight = 0;
             for (int i = 1; i <= 9; i++) {
@@ -58,6 +77,8 @@ public final class ProgressMarks {
         int cx = leftPos + (fromX + result.x) / 2;
         int cy = topPos + result.y + 8;
         arrow(g, cx - w / 2, cx + w / 2 + (w & 1), cy);
+        arrowCx = cx;
+        arrowCy = cy;
     }
 
     private static void arrow(GuiGraphicsExtractor g, int x0, int x1, int cy) {

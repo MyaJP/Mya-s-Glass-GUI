@@ -58,6 +58,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
                 mya_glass_gui$setSlotPosition(slot, 108, 18);
             } else if (i >= 36 && i <= 44) {
                 mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 112);
+            } else if (i >= 9 && i <= 35) {
+                // Main inventory 3px higher than vanilla (54) so its plate no longer touches the hotbar plate.
+                mya_glass_gui$setSlotPosition(slot, 9 + (i - 9) % 9 * 18, 51 + (i - 9) / 9 * 18);
             }
         }
     }

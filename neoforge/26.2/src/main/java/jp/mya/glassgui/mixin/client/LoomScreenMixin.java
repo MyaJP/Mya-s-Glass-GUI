@@ -56,7 +56,10 @@ public abstract class LoomScreenMixin extends AbstractContainerScreen<LoomMenu> 
         // Move it left/up, but keep it inside the plate (it used to poke out above the top edge).
         int newY1 = Math.max(y1 - 9, this.topPos + 4);
         int dy = newY1 - y1;
-        context.bannerPattern(model, dyeColor, layers, x1 - 3, newY1, x2 - 2, y2 + dy);
+        // Centre it horizontally on the output slot (the 4th slot) it belongs to.
+        int width = x2 - x1;
+        int newX1 = this.leftPos + this.menu.slots.get(3).x + 8 - width / 2;
+        context.bannerPattern(model, dyeColor, layers, newX1, newY1, newX1 + width, y2 + dy);
     }
 }
 

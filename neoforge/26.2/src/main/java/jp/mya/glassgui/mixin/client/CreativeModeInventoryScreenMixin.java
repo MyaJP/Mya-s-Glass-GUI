@@ -50,17 +50,17 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         for (int i = 0; i < this.menu.slots.size(); i++) {
             Slot slot = this.menu.slots.get(i);
             if (slot == this.destroyItemSlot) {
-                mya_glass_gui$setSlotPosition(slot, 181, 112);
+                mya_glass_gui$setSlotPosition(slot, 181, 120);
             } else if (i >= 5 && i <= 8) {
                 int armorIndex = i - 5;
-                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, 8 + armorIndex % 2 * 20);
+                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, 8 + armorIndex % 2 * 24);
             } else if (i == 45) {
                 mya_glass_gui$setSlotPosition(slot, 24, 22);
             } else if (i >= 36 && i <= 44) {
-                mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 112);
+                mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 120);
             } else if (i >= 9 && i <= 35) {
-                // Main inventory 3px higher than vanilla (54) so its plate no longer touches the hotbar plate.
-                mya_glass_gui$setSlotPosition(slot, 9 + (i - 9) % 9 * 18, 51 + (i - 9) / 9 * 18);
+                // Same hotbar height (120) and plate extents as the item tabs, so nothing moves when switching tabs.
+                mya_glass_gui$setSlotPosition(slot, 9 + (i - 9) % 9 * 18, 57 + (i - 9) / 9 * 18);
             }
         }
     }

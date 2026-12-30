@@ -106,8 +106,9 @@ public final class ProgressMarks {
     }
 
     private static void plus(GuiGraphicsExtractor g, int cx, int cy) {
-        g.fill(cx - 5, cy - 1, cx + 6, cy + 2, FILL);
-        g.fill(cx - 1, cy - 5, cx + 2, cy - 1, FILL);
-        g.fill(cx - 1, cy + 2, cx + 2, cy + 6, FILL);
+        // Even sizes (10px long, 2px thick) so the plus is centred exactly on (cx, cy).
+        g.fill(cx - 5, cy - 1, cx + 5, cy + 1, FILL);
+        g.fill(cx - 1, cy - 5, cx + 1, cy - 1, FILL);
+        g.fill(cx - 1, cy + 1, cx + 1, cy + 5, FILL);
     }
 }

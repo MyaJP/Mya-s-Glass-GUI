@@ -43,7 +43,7 @@ public abstract class RecipeBookComponentMixin {
 
         // The 5x4 recipe grid sits on one glass plate (like the slot groups), not on separate glass cells.
         ReGlassApi.create(context)
-                .dimensions(x + 8, y + 28, 131, 106)
+                .dimensions(x + 7, y + 28, 132, 105)
                 .cornerRadius(6)
                 .style(WidgetStyle.create().layer(2))
                 .screenSpace()

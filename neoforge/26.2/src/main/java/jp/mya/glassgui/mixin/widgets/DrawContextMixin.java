@@ -189,7 +189,7 @@ public abstract class DrawContextMixin {
         if (flame && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen && screen.getMenu().slots.size() > 1) {
             // Centre the flame on the fuel slot (the slot plate is centred on its item).
             AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
-            originX = acc.mya_glass_gui$leftPos() + screen.getMenu().slots.get(1).x + 8 - spriteWidth / 2;
+            originX = acc.mya_glass_gui$leftPos() + screen.getMenu().slots.get(1).x + 9 - spriteWidth / 2;
         }
         // faint "empty" shape for the whole sprite, then the lit part on top
         mya_glass_gui$drawPattern(g, map, originX, originY, 0, 0, spriteWidth, spriteHeight, false);

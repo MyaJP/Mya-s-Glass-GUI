@@ -24,15 +24,32 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
-    /** White cross (with a faint dark outline) used instead of vanilla's red-X error sprites. */
+    // Vanilla's error cross: 9x9 art pixels of 2x2 gui px, dark outline + bright core. Recoloured white.
+    private static final String[] CROSS = {
+            "dd.....dd",
+            "dbd...dbd",
+            ".dbd.dbd.",
+            "..dbdbd..",
+            "...dbd...",
+            "..dbdbd..",
+            ".dbd.dbd.",
+            "dbd...dbd",
+            "dd.....dd"
+    };
+
+    /** Vanilla error-cross shape, white-based; sits slightly toward the arrow head like the vanilla sprite. */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        for (int pass = 0; pass < 2; pass++) {
-            int ox = pass == 0 ? 1 : 0;
-            int oy = pass == 0 ? 1 : 0;
-            int color = pass == 0 ? 0x66000000 : 0xF2FFFFFF;
-            for (int i = 0; i < 11; i++) {
-                g.fill(cx - 5 + i + ox, cy - 5 + i + oy, cx - 3 + i + ox, cy - 4 + i + oy, color);
-                g.fill(cx + 4 - i + ox, cy - 5 + i + oy, cx + 6 - i + ox, cy - 4 + i + oy, color);
+        int ox = cx + 4 - 9;
+        int oy = cy - 9;
+        for (int r = 0; r < 9; r++) {
+            String row = CROSS[r];
+            for (int c = 0; c < 9; c++) {
+                char ch = row.charAt(c);
+                if (ch == '.') {
+                    continue;
+                }
+                int color = ch == 'b' ? 0xF5FFFFFF : 0xCC7A7A7A;
+                g.fill(ox + c * 2, oy + r * 2, ox + c * 2 + 2, oy + r * 2 + 2, color);
             }
         }
     }

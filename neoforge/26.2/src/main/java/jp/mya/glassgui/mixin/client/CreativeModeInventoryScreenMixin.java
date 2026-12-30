@@ -53,9 +53,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
                 mya_glass_gui$setSlotPosition(slot, 181, 112);
             } else if (i >= 5 && i <= 8) {
                 int armorIndex = i - 5;
-                mya_glass_gui$setSlotPosition(slot, 8 + armorIndex * 18, 18);
+                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, 8 + armorIndex % 2 * 20);
             } else if (i == 45) {
-                mya_glass_gui$setSlotPosition(slot, 108, 18);
+                mya_glass_gui$setSlotPosition(slot, 24, 22);
             } else if (i >= 36 && i <= 44) {
                 mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 112);
             } else if (i >= 9 && i <= 35) {

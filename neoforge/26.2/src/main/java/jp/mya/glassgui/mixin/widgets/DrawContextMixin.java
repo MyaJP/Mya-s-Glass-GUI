@@ -426,9 +426,20 @@ public abstract class DrawContextMixin {
             return true;
         }
 
-        if (path.startsWith("container/loom/pattern")
-                || path.startsWith("container/enchanting_table/enchantment_slot")
-                || path.startsWith("container/stonecutter/recipe")) {
+        if (path.startsWith("container/loom/pattern") || path.startsWith("container/stonecutter/recipe")) {
+            // Pattern / recipe cells: the plate is drawn by the screen; hover and selection get the lens highlight.
+            if (path.endsWith("_highlighted") || path.endsWith("_selected")) {
+                int side = Math.max(width, height) + 4;
+                ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
+                        .dimensions(x + width / 2 - side / 2, y + height / 2 - side / 2, side, side)
+                        .cornerRadius(6f)
+                        .style(WidgetStyle.lens().layer(3))
+                        .screenSpace()
+                        .render();
+            }
+            return true;
+        }
+        if (path.startsWith("container/enchanting_table/enchantment_slot")) {
             return true;
         }
 

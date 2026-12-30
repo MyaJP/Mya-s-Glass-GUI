@@ -413,7 +413,8 @@ public abstract class DrawContextMixin {
             return true;
         }
 
-        if (path.equals("container/villager/out_of_stock") || path.equals("container/anvil/error")) {
+        if (path.equals("container/villager/out_of_stock")
+                || (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon"))) {
             mya_glass_gui$renderTradeArrowOutOfStock(x, y, width, height);
             return true;
         }

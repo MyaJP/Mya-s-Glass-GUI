@@ -101,6 +101,15 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     // Called from ScreenMixin at the start of the background stratum, so background sprites (arrows, avatar, map) stay above the glass.
     @Override
     public void mya_glass_gui$drawPlates(GuiGraphicsExtractor context) {
+        ReGlassConfig marksCfg = ReGlassConfig.INSTANCE;
+        mya_glass_gui$drawPlatesOnly(context);
+        if (marksCfg.features.enableRedesign && marksCfg.features.containers) {
+            jp.mya.glassgui.client.ProgressMarks.draw(context, this.menu, this.leftPos, this.topPos);
+        }
+    }
+
+    @Unique
+    private void mya_glass_gui$drawPlatesOnly(GuiGraphicsExtractor context) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
         if (!cfg.features.enableRedesign || !cfg.features.containers) {
             return;

@@ -37,9 +37,9 @@ public final class ProgressMarks {
             "dd.....dd"
     };
 
-    /** Vanilla error-cross shape, white-based; sits slightly toward the arrow head like the vanilla sprite. */
+    /** Vanilla error-cross shape, white-based; centred exactly on the arrow centre. */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        int ox = cx + 4 - 9;
+        int ox = cx - 9;
         int oy = cy - 9;
         for (int r = 0; r < 9; r++) {
             String row = CROSS[r];

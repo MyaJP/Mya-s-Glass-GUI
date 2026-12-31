@@ -91,11 +91,11 @@ public class WidgetStyle {
     public long getFadeKey() { return fadeKey; }
     public int getBlurRadius() {
         int r = hasBlurRadius ? blurRadius : ReGlassAnim.INSTANCE.blurRadiusInt();
-        // The configured radius is tuned for GUI scale 2; scale it up so the frosting keeps the same
-        // look relative to the widgets at larger GUI scales (text stays readable over busy scenes).
+        // Frosting is sized relative to the widgets: Apple's glass melts whatever is behind it into soft colour.
+        // 1.5 * guiScale framebuffer px per configured unit (e.g. 8 -> 48px at GUI scale 4), capped at 64.
         double scale = 2.0;
         try { scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(); } catch (Throwable ignored) { }
-        return (int) Math.max(1, Math.min(64, Math.round(r * Math.max(1.0, scale) / 2.0)));
+        return (int) Math.max(1, Math.min(64, Math.round(r * Math.max(1.0, scale) * 1.5)));
     }
 
     public float getShadowExpand() { return hasShadow ? shadowExpand : ReGlassAnim.INSTANCE.shadowExpand(); }

@@ -24,52 +24,25 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
-    private static final int CROSS_N = 22;      // art dots per side
-    private static final float CROSS_DOT = 0.5f; // one art dot = half a gui pixel (finer than the arrow's 1px steps)
-
     /**
-     * Error cross: vanilla's look (dark outline + bright core, recoloured white) at 22x22 half-pixel dots,
-     * i.e. 11x11 gui px - as tall as the arrow head. Point-symmetric, centred on (cx, cy).
+     * Error cross: two thin rectangles crossed at 45 degrees, white. 11x11 gui px overall (as tall as the arrow head),
+     * bars 1.5 px thick. Centred on (cx, cy).
      */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        final int n = CROSS_N;
-        final int coreW = 2;
-        final int outW = 2;
-        final int endRows = 2;
-        float size = n * CROSS_DOT;
-        g.pose().pushMatrix();
-        g.pose().translate(cx - size / 2f, cy - size / 2f);
-        g.pose().scale(CROSS_DOT, CROSS_DOT);
-        for (int y = 0; y < n; y++) {
-            for (int x = 0; x < n; x++) {
-                int color = 0;
-                for (int k = 0; k < 2; k++) {
-                    int c = (k == 0) ? x : (n - 1 - x);   // second diagonal = mirror image
-                    int o = c - y;                         // distance from the diagonal, in columns
-                    boolean upper = y < n / 2;
-                    boolean core;
-                    boolean outline;
-                    if (upper) {
-                        core = o >= 0 && o < coreW;
-                        outline = (o >= -outW && o < 0) || (o >= coreW && o < coreW + outW);
-                    } else {
-                        core = o >= -(coreW - 1) && o <= 0;
-                        outline = (o >= -(coreW - 1) - outW && o < -(coreW - 1)) || (o >= 1 && o < 1 + outW);
-                    }
-                    if (y < endRows || y >= n - endRows) {
-                        if ((core || outline) && color == 0) color = 0xE6BDBDBD; // dark only at the ends
-                    } else if (core) {
-                        color = 0xE6FFFFFF;
-                    } else if (outline && color == 0) {
-                        color = 0xE6BDBDBD;
-                    }
-                }
-                if (color != 0) {
-                    g.fill(x, y, x + 1, y + 1, color);
-                }
-            }
+        final float unit = 0.25f;                                   // coordinates below are in quarter gui pixels
+        final float thickness = 6f;                                 // 1.5 px
+        final float length = (float) (11.0 * Math.sqrt(2.0)) / unit - thickness; // so the square-ended X spans 11 px
+        final int half = Math.round(length / 2f);
+        final int ht = Math.round(thickness / 2f);
+        final int color = 0xE6FFFFFF;
+        for (int k = 0; k < 2; k++) {
+            g.pose().pushMatrix();
+            g.pose().translate(cx, cy);
+            g.pose().rotate((float) (k == 0 ? Math.PI / 4.0 : -Math.PI / 4.0));
+            g.pose().scale(unit, unit);
+            g.fill(-half, -ht, half, ht, color);
+            g.pose().popMatrix();
         }
-        g.pose().popMatrix();
     }
 
     public static void draw(GuiGraphicsExtractor g, AbstractContainerMenu menu, int leftPos, int topPos) {

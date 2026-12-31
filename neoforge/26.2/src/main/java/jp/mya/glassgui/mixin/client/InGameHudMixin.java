@@ -65,6 +65,15 @@ public abstract class InGameHudMixin {
             return;
         }
 
+        // Any other menu (options, pause, ...) has glass of its own near the bottom (e.g. the Done button).
+        // The HUD hotbar is drawn in an earlier layer than that glass, so its items would sit in front of
+        // the menu's UI. Hide it while a menu is open, like for container GUIs; chat keeps it.
+        net.minecraft.client.gui.screens.Screen openScreen = this.minecraft.gui.screen();
+        if (openScreen != null && !(openScreen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
+            ci.cancel();
+            return;
+        }
+
         ci.cancel();
 
         int hotbarWidth = 182;

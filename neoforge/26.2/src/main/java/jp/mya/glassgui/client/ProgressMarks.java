@@ -24,25 +24,78 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
+    private static final float CROSS_SIZE = 11f;      // gui px, overall width/height (as tall as the arrow head)
+    private static final float CROSS_THICK = 1.5f;    // gui px, thickness of each bar
+    private static double crossCachedScale = -1;
+    private static int[][] crossAlpha;                // anti-aliased coverage per framebuffer pixel (0..255)
+    private static int crossHalf;                     // grid is (2*half) x (2*half) framebuffer pixels
+
+    /** Coverage of two crossed 45-degree bars, rasterised per framebuffer pixel with 4x4 supersampling. */
+    private static void buildCross(double scale) {
+        int half = (int) Math.ceil(CROSS_SIZE * scale / 2.0);
+        int n = half * 2;
+        int[][] grid = new int[n][n];
+        double L = CROSS_SIZE * Math.sqrt(2.0) - CROSS_THICK;
+        double c = Math.cos(Math.PI / 4.0);
+        final int ss = 4;
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) {
+                int hit = 0;
+                for (int sy = 0; sy < ss; sy++) {
+                    for (int sx = 0; sx < ss; sx++) {
+                        double x = (i - half + (sx + 0.5) / ss) / scale;   // gui px relative to the centre
+                        double y = (j - half + (sy + 0.5) / ss) / scale;
+                        double u1 = (x + y) * c, v1 = (-x + y) * c;
+                        double u2 = (x - y) * c, v2 = (x + y) * c;
+                        boolean in1 = Math.abs(u1) <= L / 2 && Math.abs(v1) <= CROSS_THICK / 2;
+                        boolean in2 = Math.abs(u2) <= L / 2 && Math.abs(v2) <= CROSS_THICK / 2;
+                        if (in1 || in2) hit++;
+                    }
+                }
+                grid[j][i] = Math.round(0xE6 * hit / (float) (ss * ss));
+            }
+        }
+        crossAlpha = grid;
+        crossHalf = half;
+        crossCachedScale = scale;
+    }
+
     /**
-     * Error cross: two thin rectangles crossed at 45 degrees, white. 11x11 gui px overall (as tall as the arrow head),
-     * bars 1.5 px thick. Centred on (cx, cy).
+     * Error cross: two thin white bars crossed at 45 degrees, anti-aliased (drawn per framebuffer pixel with graded
+     * alpha, so the edges are smooth at any GUI scale). 11 px overall, 1.5 px thick. Centred on (cx, cy).
      */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        final float unit = 0.25f;                                   // coordinates below are in quarter gui pixels
-        final float thickness = 6f;                                 // 1.5 px
-        final float length = (float) (11.0 * Math.sqrt(2.0)) / unit - thickness; // so the square-ended X spans 11 px
-        final int half = Math.round(length / 2f);
-        final int ht = Math.round(thickness / 2f);
-        final int color = 0xE6FFFFFF;
-        for (int k = 0; k < 2; k++) {
-            g.pose().pushMatrix();
-            g.pose().translate(cx, cy);
-            g.pose().rotate((float) (k == 0 ? Math.PI / 4.0 : -Math.PI / 4.0));
-            g.pose().scale(unit, unit);
-            g.fill(-half, -ht, half, ht, color);
-            g.pose().popMatrix();
+        double scale = 2.0;
+        try {
+            scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        } catch (Throwable ignored) {
         }
+        scale = Math.max(1.0, scale);
+        if (crossAlpha == null || crossCachedScale != scale) {
+            buildCross(scale);
+        }
+        int n = crossHalf * 2;
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale((float) (1.0 / scale), (float) (1.0 / scale));
+        for (int j = 0; j < n; j++) {
+            int[] row = crossAlpha[j];
+            int i = 0;
+            while (i < n) {
+                int a = row[i];
+                if (a == 0) {
+                    i++;
+                    continue;
+                }
+                int k = i + 1;
+                while (k < n && row[k] == a) {
+                    k++;
+                }
+                g.fill(i - crossHalf, j - crossHalf, k - crossHalf, j - crossHalf + 1, (a << 24) | 0xFFFFFF);
+                i = k;
+            }
+        }
+        g.pose().popMatrix();
     }
 
     public static void draw(GuiGraphicsExtractor g, AbstractContainerMenu menu, int leftPos, int topPos) {

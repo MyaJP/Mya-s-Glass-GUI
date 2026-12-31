@@ -31,7 +31,7 @@ public final class ProgressMarks {
     private static int crossHalf;                     // grid is (2*half) x (2*half) framebuffer pixels
 
     /**
-     * Coverage of two crossed 45-degree rounded bars (capsules), from a signed distance field per framebuffer pixel
+     * Coverage of two crossed 45-degree flat-ended bars (box SDF), from a signed distance field per framebuffer pixel
      * with a soft ~1.5 px ramp, the same way the glass shader makes its edges smooth.
      */
     private static void buildCross(double scale) {
@@ -39,7 +39,7 @@ public final class ProgressMarks {
         int n = half * 2;
         int[][] grid = new int[n][n];
         double r = CROSS_THICK / 2.0;
-        double h = (CROSS_SIZE / 2.0 - r) * Math.sqrt(2.0);   // cap centre distance from the middle, along the bar
+        double h = CROSS_SIZE / 2.0 * Math.sqrt(2.0) - r;      // half length of a bar (flat ends), so the corners reach CROSS_SIZE
         double c = Math.sqrt(0.5);
         final double ramp = 1.5;                               // edge softness in framebuffer pixels
         for (int j = 0; j < n; j++) {
@@ -50,8 +50,8 @@ public final class ProgressMarks {
                 for (int k = 0; k < 2; k++) {
                     double u = (k == 0) ? (x + y) * c : (x - y) * c;   // along the bar
                     double v = (k == 0) ? (-x + y) * c : (x + y) * c;  // across the bar
-                    double du = Math.max(Math.abs(u) - h, 0.0);
-                    double d = Math.sqrt(du * du + v * v) - r;          // distance to the capsule edge (gui px)
+                    double dx = Math.abs(u) - h, dy = Math.abs(v) - r;
+                    double d = Math.hypot(Math.max(dx, 0.0), Math.max(dy, 0.0)) + Math.min(Math.max(dx, dy), 0.0); // box SDF (gui px)
                     best = Math.min(best, d);
                 }
                 double cov = Math.max(0.0, Math.min(1.0, 0.5 - best * scale / ramp));

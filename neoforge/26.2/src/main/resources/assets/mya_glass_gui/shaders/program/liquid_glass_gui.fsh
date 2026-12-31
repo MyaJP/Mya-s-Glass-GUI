@@ -83,7 +83,10 @@ SDFResult opSmoothUnion(in SDFResult a, in SDFResult b, in float k) {
     if (k == 0.0) return (a.dist < b.dist) ? a : b;
     float h = clamp(0.5 + 0.5 * (a.dist - b.dist) / k, 0.0, 1.0);
     float d = mix(a.dist, b.dist, h) - k * h * (1.0 - h);
-    vec2 n = normalize(mix(a.normal, b.normal, h));
+    // Midway between two facing shapes the normals cancel (mix = 0): normalize() would give NaN and draw a black line.
+    vec2 nm = mix(a.normal, b.normal, h);
+    float nml = length(nm);
+    vec2 n = (nml > 1e-4) ? nm / nml : ((a.dist < b.dist) ? a.normal : b.normal);
     float aspect = mix(a.aspect, b.aspect, h);
     int index = (a.dist < b.dist) ? a.index : b.index;
     return SDFResult(d, n, aspect, index);

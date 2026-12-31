@@ -43,39 +43,16 @@ public final class ProgressMarks {
             Slot a = menu.slots.get(0);
             Slot b = menu.slots.get(1);
             plus(g, leftPos + (a.x + 16 + b.x) / 2, topPos + a.y + 8);
-            if (!blocked(menu, 0, 1, 2)) {
-                arrowBetween(g, leftPos, topPos, b.x + 16, menu.slots.get(2));
-            }
+            arrowBetween(g, leftPos, topPos, b.x + 16, menu.slots.get(2));
         } else if (menu instanceof SmithingMenu && menu.slots.size() > 3) {
-            if (!blocked(menu, 0, 1, 2, 3)) {
-                arrowBetween(g, leftPos, topPos, menu.slots.get(2).x + 16, menu.slots.get(3));
-            }
+            arrowBetween(g, leftPos, topPos, menu.slots.get(2).x + 16, menu.slots.get(3));
         } else if (menu instanceof GrindstoneMenu && menu.slots.size() > 2) {
-            if (!blocked(menu, 0, 1, 2)) {
-                arrowBetween(g, leftPos, topPos, Math.max(menu.slots.get(0).x, menu.slots.get(1).x) + 16, menu.slots.get(2));
-            }
+            arrowBetween(g, leftPos, topPos, Math.max(menu.slots.get(0).x, menu.slots.get(1).x) + 16, menu.slots.get(2));
         } else if (menu instanceof CartographyTableMenu && menu.slots.size() > 1) {
             Slot a = menu.slots.get(0);
             Slot b = menu.slots.get(1);
             plus(g, leftPos + a.x + 8, topPos + (Math.min(a.y, b.y) + 16 + Math.max(a.y, b.y)) / 2);
         }
-    }
-
-    /**
-     * True when the recipe cannot be made: some input slot (all indices but the last) holds an item while the result slot
-     * (the last index) is empty. This is exactly when vanilla draws its red error cross; we draw no arrow then.
-     */
-    private static boolean blocked(AbstractContainerMenu menu, int... slotIdx) {
-        int result = slotIdx[slotIdx.length - 1];
-        if (menu.slots.get(result).hasItem()) {
-            return false;
-        }
-        for (int i = 0; i < slotIdx.length - 1; i++) {
-            if (menu.slots.get(slotIdx[i]).hasItem()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void arrowBetween(GuiGraphicsExtractor g, int leftPos, int topPos, int fromX, Slot result) {

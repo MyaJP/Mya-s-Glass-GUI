@@ -14,6 +14,7 @@ public class WidgetStyle {
 
     private boolean hasBlurRadius;
     private int blurRadius;
+    private boolean exactBlur;
 
     private boolean hasLayer;
     private int layer;
@@ -66,6 +67,8 @@ public class WidgetStyle {
     public boolean isWell() { return well; }
     public WidgetStyle layer(int v) { this.hasLayer = true; this.layer = v; return this; }
     public WidgetStyle fadeKey(long key) { this.hasFadeKey = true; this.fadeKey = key; return this; }
+    /** Blur radius in real pixels, not scaled by the GUI scale (1 = practically no blur). */
+    public WidgetStyle exactBlurRadius(int radius) { this.hasBlurRadius = true; this.exactBlur = true; this.blurRadius = Math.max(1, radius); return this; }
     public WidgetStyle blurRadius(int radius) { this.hasBlurRadius = true; this.blurRadius = Math.max(1, radius); return this; }
     public WidgetStyle shadow(float expand, float factor, float offsetX, float offsetY) { this.hasShadow = true; this.shadowExpand = expand; this.shadowFactor = factor; this.shadowOffsetX = offsetX; this.shadowOffsetY = offsetY; return this; }
     public WidgetStyle shadowColor(int color, float alpha) { this.hasShadow = true; this.shadowColor = color; this.shadowColorAlpha = alpha; return this; }
@@ -91,6 +94,7 @@ public class WidgetStyle {
     public long getFadeKey() { return fadeKey; }
     public int getBlurRadius() {
         int r = hasBlurRadius ? blurRadius : ReGlassAnim.INSTANCE.blurRadiusInt();
+        if (exactBlur) return Math.max(1, Math.min(64, r));
         // Frosting is sized relative to the widgets: Apple's glass melts whatever is behind it into soft colour.
         // 1.5 * guiScale framebuffer px per configured unit (e.g. 8 -> 48px at GUI scale 4), capped at 64.
         double scale = 2.0;

@@ -323,6 +323,12 @@ public abstract class DrawContextMixin {
         if (mya_glass_gui$replaceSlotHighlight(x0, y0, x1, y1, color)) {
             ci.cancel();
         }
+        // Recipe-book ghost slots: vanilla's red square becomes a rounded red well wash (overlaps merge, never darken).
+        if (color == 0x30FF0000 && ReGlassConfig.INSTANCE.features.enableRedesign && ReGlassConfig.INSTANCE.features.containers
+                && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) {
+            jp.mya.glassgui.client.RedWash.add((GuiGraphicsExtractor)(Object) this, x0, y0, x1, y1);
+            ci.cancel();
+        }
     }
 
     @Inject(method = "fillGradient(IIIIII)V", at = @At("HEAD"), cancellable = true, require = 0)

@@ -92,7 +92,11 @@ public final class LiquidGlassUniforms {
         bgConfig = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui BgConfig", 130, bgConfigSize);
     }
 
+    /** Incremented every frame; lets per-frame helpers (RedWash) know when to reset. */
+    public static int frameId;
+
     public void beginFrame(double dtSeconds) {
+        frameId++;
         widgets.clear();
         screenWantsBlur = false;
         deferPin = false;

@@ -30,29 +30,32 @@ public final class ProgressMarks {
     private static int[][] crossAlpha;                // anti-aliased coverage per framebuffer pixel (0..255)
     private static int crossHalf;                     // grid is (2*half) x (2*half) framebuffer pixels
 
-    /** Coverage of two crossed 45-degree bars, rasterised per framebuffer pixel with 4x4 supersampling. */
+    /**
+     * Coverage of two crossed 45-degree rounded bars (capsules), from a signed distance field per framebuffer pixel
+     * with a soft ~1.5 px ramp, the same way the glass shader makes its edges smooth.
+     */
     private static void buildCross(double scale) {
-        int half = (int) Math.ceil(CROSS_SIZE * scale / 2.0);
+        int half = (int) Math.ceil(CROSS_SIZE * scale / 2.0) + 1;
         int n = half * 2;
         int[][] grid = new int[n][n];
-        double L = CROSS_SIZE * Math.sqrt(2.0) - CROSS_THICK;
-        double c = Math.cos(Math.PI / 4.0);
-        final int ss = 4;
+        double r = CROSS_THICK / 2.0;
+        double h = (CROSS_SIZE / 2.0 - r) * Math.sqrt(2.0);   // cap centre distance from the middle, along the bar
+        double c = Math.sqrt(0.5);
+        final double ramp = 1.5;                               // edge softness in framebuffer pixels
         for (int j = 0; j < n; j++) {
             for (int i = 0; i < n; i++) {
-                int hit = 0;
-                for (int sy = 0; sy < ss; sy++) {
-                    for (int sx = 0; sx < ss; sx++) {
-                        double x = (i - half + (sx + 0.5) / ss) / scale;   // gui px relative to the centre
-                        double y = (j - half + (sy + 0.5) / ss) / scale;
-                        double u1 = (x + y) * c, v1 = (-x + y) * c;
-                        double u2 = (x - y) * c, v2 = (x + y) * c;
-                        boolean in1 = Math.abs(u1) <= L / 2 && Math.abs(v1) <= CROSS_THICK / 2;
-                        boolean in2 = Math.abs(u2) <= L / 2 && Math.abs(v2) <= CROSS_THICK / 2;
-                        if (in1 || in2) hit++;
-                    }
+                double x = (i - half + 0.5) / scale;           // gui px relative to the centre, pixel centre
+                double y = (j - half + 0.5) / scale;
+                double best = Double.MAX_VALUE;
+                for (int k = 0; k < 2; k++) {
+                    double u = (k == 0) ? (x + y) * c : (x - y) * c;   // along the bar
+                    double v = (k == 0) ? (-x + y) * c : (x + y) * c;  // across the bar
+                    double du = Math.max(Math.abs(u) - h, 0.0);
+                    double d = Math.sqrt(du * du + v * v) - r;          // distance to the capsule edge (gui px)
+                    best = Math.min(best, d);
                 }
-                grid[j][i] = Math.round(0xE6 * hit / (float) (ss * ss));
+                double cov = Math.max(0.0, Math.min(1.0, 0.5 - best * scale / ramp));
+                grid[j][i] = (int) Math.round(0xE6 * cov);
             }
         }
         crossAlpha = grid;
@@ -61,7 +64,7 @@ public final class ProgressMarks {
     }
 
     /**
-     * Error cross: two thin white bars crossed at 45 degrees, anti-aliased (drawn per framebuffer pixel with graded
+     * Error cross: two thin white rounded bars crossed at 45 degrees, anti-aliased (drawn per framebuffer pixel with graded
      * alpha, so the edges are smooth at any GUI scale). 11 px overall, 1.5 px thick. Centred on (cx, cy).
      */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {

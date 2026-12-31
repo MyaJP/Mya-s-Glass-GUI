@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Red wash for the recipe book's ghost slots ("missing ingredients"): one separate rounded square per slot, anti-aliased.
- * Ordinary slots get a 16px square (the item size, so neighbours on the 18px pitch stay apart); the enlarged result slot
+ * Ordinary slots get a 17px square (neighbours on the 18px pitch stay 1px apart); the enlarged result slot
  * gets the 22px / radius 6 shape of the slot wells.
  */
 public final class RedWash {
@@ -44,8 +44,8 @@ public final class RedWash {
         DONE.add(new float[] {cx, cy});
 
         boolean big = (x1 - x0) > 16;
-        float half = big ? 11f : 8f;
-        float radius = big ? 6f : 4f;
+        float half = big ? 11f : 8.5f;
+        float radius = big ? 6f : 4.5f;
 
         double scale = 2.0;
         try {

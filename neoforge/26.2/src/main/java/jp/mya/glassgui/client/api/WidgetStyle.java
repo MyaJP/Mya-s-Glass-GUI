@@ -89,7 +89,14 @@ public class WidgetStyle {
     public int getLayer() { return hasLayer ? layer : ReGlassConfig.INSTANCE.defaultLayer; }
     public boolean hasFadeKey() { return hasFadeKey; }
     public long getFadeKey() { return fadeKey; }
-    public int getBlurRadius() { return hasBlurRadius ? blurRadius : ReGlassAnim.INSTANCE.blurRadiusInt(); }
+    public int getBlurRadius() {
+        int r = hasBlurRadius ? blurRadius : ReGlassAnim.INSTANCE.blurRadiusInt();
+        // The configured radius is tuned for GUI scale 2; scale it up so the frosting keeps the same
+        // look relative to the widgets at larger GUI scales (text stays readable over busy scenes).
+        double scale = 2.0;
+        try { scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(); } catch (Throwable ignored) { }
+        return (int) Math.max(1, Math.min(64, Math.round(r * Math.max(1.0, scale) / 2.0)));
+    }
 
     public float getShadowExpand() { return hasShadow ? shadowExpand : ReGlassAnim.INSTANCE.shadowExpand(); }
     public float getShadowFactor() { return hasShadow ? shadowFactor : ReGlassAnim.INSTANCE.shadowFactor(); }

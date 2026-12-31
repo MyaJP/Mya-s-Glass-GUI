@@ -339,6 +339,9 @@ void main() {
                 const float GLASS_SATURATION = 1.35;
                 float lum = dot(dispPixel.rgb, vec3(0.2126, 0.7152, 0.0722));
                 dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, GLASS_SATURATION), 0.0, 1.0);
+                // Adapt to bright backgrounds (as Apple's glass flips light/dark): GUI text is white,
+                // so pull bright areas down a little to keep labels legible over busy scenes.
+                dispPixel.rgb *= 1.0 - 0.22 * smoothstep(0.45, 0.85, lum);
             }
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);

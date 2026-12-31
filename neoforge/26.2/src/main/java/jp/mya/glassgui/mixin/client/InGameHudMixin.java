@@ -4,6 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -65,6 +70,17 @@ public abstract class InGameHudMixin {
             return;
         }
 
+        // A menu (options, pause, ...) has glass of its own. The glass pass is pinned at the first glass widget,
+        // and everything the HUD draws afterwards (items, health, hunger, XP...) would land in front of it.
+        // So while a menu is open, queue the hotbar glass but let the menu pin the pass: the whole HUD ends up behind.
+        Screen openScreen = this.minecraft.gui.screen();
+        boolean menuOpen = openScreen != null && !(openScreen instanceof net.minecraft.client.gui.screens.ChatScreen);
+        List<int[]> blockers = List.of();
+        LiquidGlassUniforms.get().deferPin = menuOpen;
+        if (menuOpen) {
+            LiquidGlassUniforms.get().hudDeferred = true;
+        }
+
         ci.cancel();
 
         int hotbarWidth = 182;
@@ -72,10 +88,14 @@ public abstract class InGameHudMixin {
         int x = this.minecraft.getWindow().getGuiScaledWidth() / 2 - hotbarWidth / 2;
         int offhandY = this.minecraft.getWindow().getGuiScaledHeight() - hotbarHeight;
 
+        // Under a menu the items sit below the plate's glass, so keep the plate's blur minimal to keep them crisp.
+        WidgetStyle plateStyle = new WidgetStyle().tint(0x000000, 0.3f).layer(0);
+        if (menuOpen) plateStyle.exactBlurRadius(1);
+
         ReGlassApi.create(context)
                 .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
                 .cornerRadius(6)
-                .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
+                .style(plateStyle)
                 .render();
 
         int selectedSlot = player.getInventory().getSelectedSlot();
@@ -98,6 +118,7 @@ public abstract class InGameHudMixin {
         int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
 
         WidgetStyle selectorStyle = WidgetStyle.lens().layer(1);
+        if (menuOpen) selectorStyle.exactBlurRadius(1);
 
         ReGlassApi.create(context)
                 .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
@@ -108,15 +129,7 @@ public abstract class InGameHudMixin {
         for (int i = 0; i < 9; ++i) {
             int itemX = x + 3 + i * 20;
             int itemY = offhandY + 3;
-            this.extractSlot(
-                    context,
-                    itemX,
-                    itemY,
-                    tickCounter,
-                    player,
-                    player.getInventory().getItem(i),
-                    i + 1
-            );
+            mya_glass_gui$extractSlotClipped(context, itemX, itemY, tickCounter, player, player.getInventory().getItem(i), i + 1, blockers);
         }
 
         ItemStack offHandStack = player.getOffhandItem();
@@ -127,13 +140,58 @@ public abstract class InGameHudMixin {
             ReGlassApi.create(context)
                     .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
                     .cornerRadius(6f)
-                    .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
+                    .style(menuOpen ? new WidgetStyle().tint(0x000000, 0.3f).layer(0).exactBlurRadius(1) : new WidgetStyle().tint(0x000000, 0.3f).layer(0))
                     .render();
 
-            this.extractSlot(context, offhandX + 3, offhandY + 3, tickCounter, player, offHandStack, 0);
+            mya_glass_gui$extractSlotClipped(context, offhandX + 3, offhandY + 3, tickCounter, player, offHandStack, 0, blockers);
         }
 
         LiquidGlassUniforms.get().tryApplyBlur(context);
+        LiquidGlassUniforms.get().deferPin = false;
+    }
+
+    @Unique
+    private static List<int[]> mya_glass_gui$collectBlockers(Screen screen) {
+        List<int[]> out = new ArrayList<>();
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0) {
+                out.add(new int[]{w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight()});
+            }
+        }
+        return out;
+    }
+
+    /** Draws a hotbar slot, leaving out the parts that a menu widget covers. */
+    @Unique
+    private void mya_glass_gui$extractSlotClipped(GuiGraphicsExtractor context, int x, int y, DeltaTracker tick, Player player, ItemStack stack, int seed, List<int[]> blockers) {
+        if (blockers.isEmpty()) {
+            this.extractSlot(context, x, y, tick, player, stack, seed);
+            return;
+        }
+        // Slot area including the stack-count text.
+        List<int[]> parts = new ArrayList<>();
+        parts.add(new int[]{x - 1, y - 1, x + 18, y + 18});
+        for (int[] b : blockers) {
+            List<int[]> next = new ArrayList<>();
+            for (int[] r : parts) {
+                int ix0 = Math.max(r[0], b[0]), iy0 = Math.max(r[1], b[1]);
+                int ix1 = Math.min(r[2], b[2]), iy1 = Math.min(r[3], b[3]);
+                if (ix0 >= ix1 || iy0 >= iy1) {
+                    next.add(r);
+                    continue;
+                }
+                if (r[1] < iy0) next.add(new int[]{r[0], r[1], r[2], iy0});   // above the widget
+                if (iy1 < r[3]) next.add(new int[]{r[0], iy1, r[2], r[3]});   // below
+                if (r[0] < ix0) next.add(new int[]{r[0], iy0, ix0, iy1});     // left
+                if (ix1 < r[2]) next.add(new int[]{ix1, iy0, r[2], iy1});     // right
+            }
+            parts = next;
+        }
+        for (int[] p : parts) {
+            context.enableScissor(p[0], p[1], p[2], p[3]);
+            this.extractSlot(context, x, y, tick, player, stack, seed);
+            context.disableScissor();
+        }
     }
 
     @Shadow

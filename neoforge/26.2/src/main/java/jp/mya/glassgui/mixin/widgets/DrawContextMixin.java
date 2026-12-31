@@ -329,6 +329,20 @@ public abstract class DrawContextMixin {
             jp.mya.glassgui.client.RedWash.add((GuiGraphicsExtractor)(Object) this, x0, y0, x1, y1);
             ci.cancel();
         }
+        if (color == 0x40FFFFFF && x1 - x0 == 16 && y1 - y0 == 16 && ReGlassConfig.INSTANCE.features.enableRedesign
+                && ReGlassConfig.INSTANCE.features.containers && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) {
+            ci.cancel();
+        }
+    }
+
+    // Vanilla lays a white 16x16 veil over every recipe-book ghost item; with the red well wash it only looks like a stray square.
+    @Inject(method = "fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void mya_glass_gui$onFillPipeline(RenderPipeline pipeline, int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
+        if (ReGlassConfig.INSTANCE.features.enableRedesign && ReGlassConfig.INSTANCE.features.containers
+                && pipeline != null && String.valueOf(pipeline.getLocation()).contains("ghost")
+                && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "fillGradient(IIIIII)V", at = @At("HEAD"), cancellable = true, require = 0)

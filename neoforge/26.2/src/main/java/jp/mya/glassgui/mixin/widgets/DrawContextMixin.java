@@ -40,6 +40,17 @@ public abstract class DrawContextMixin {
         LiquidGlassUniforms.get().setScreenWantsBlur(true);
     }
 
+    // Whichever code pins the glass pass (our hook, or the vanilla blurred background of e.g. the pause menu),
+    // the HUD hotbar items are drawn right after it, so they sit above the hotbar glass.
+    @Inject(method = "blurBeforeThisStratum", at = @At("TAIL"))
+    private void mya_glass_gui$afterBlurBeforeThisStratum(CallbackInfo ci) {
+        var pending = LiquidGlassUniforms.get().pendingHudItems;
+        if (pending != null) {
+            LiquidGlassUniforms.get().pendingHudItems = null;
+            pending.accept((net.minecraft.client.gui.GuiGraphicsExtractor) (Object) this);
+        }
+    }
+
     @Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
             at = @At("HEAD"), cancellable = true)
     private void onDrawTexture(RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color, CallbackInfo ci) {

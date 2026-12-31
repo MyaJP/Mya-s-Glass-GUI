@@ -57,6 +57,11 @@ public class ReGlassConfig {
 
     private ReGlassConfig() {}
 
+    /** A fresh instance holding every default value (used by the config screen's reset buttons). */
+    public static ReGlassConfig newDefaults() {
+        return new ReGlassConfig();
+    }
+
     public static class Features {
         public boolean enableRedesign = true;
         public boolean buttons = true;

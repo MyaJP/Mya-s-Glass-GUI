@@ -26,7 +26,7 @@ public class ReGlassConfigScreen extends Screen {
     private record PositionedWidget(AbstractWidget widget, int y) {}
 
     public ReGlassConfigScreen(Screen parent) {
-        super(Component.literal("ReGlass Configuration"));
+        super(t("ReGlass Configuration"));
         this.parent = parent;
     }
 
@@ -38,6 +38,8 @@ public class ReGlassConfigScreen extends Screen {
         int listWidth = Math.min(300, this.width / 2 - 20);
         int widgetWidth = listWidth - 20;
         int widgetX = 10 + 10;
+        int ctrlWidth = widgetWidth - 24; // room for the per-row reset button
+        ReGlassConfig def = ReGlassConfig.newDefaults();
 
         int y = 5;
         int gap = 4;
@@ -52,108 +54,134 @@ public class ReGlassConfigScreen extends Screen {
             cfg.features.enableRedesign = !cfg.features.enableRedesign;
             button.setMessage(getEnableRedesignText());
             this.minecraft.gui.setScreen(new ReGlassConfigScreen(this.parent));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(enableRedesignButton, y);
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.enableRedesign = def.features.enableRedesign);
         y += widgetHeight + gap;
 
         Button enableButtonsButton = Button.builder(getFeatureText("Buttons", cfg.features.buttons), button -> {
             cfg.features.buttons = !cfg.features.buttons;
             button.setMessage(getFeatureText("Buttons", cfg.features.buttons));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(enableButtonsButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.buttons = def.features.buttons);
         y += widgetHeight + gap;
 
         Button enableSlidersButton = Button.builder(getFeatureText("Sliders", cfg.features.sliders), button -> {
             cfg.features.sliders = !cfg.features.sliders;
             button.setMessage(getFeatureText("Sliders", cfg.features.sliders));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(enableSlidersButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.sliders = def.features.sliders);
         y += widgetHeight + gap;
 
         Button enableHotbarButton = Button.builder(getFeatureText("Hotbar", cfg.features.hotbar), button -> {
             cfg.features.hotbar = !cfg.features.hotbar;
             button.setMessage(getFeatureText("Hotbar", cfg.features.hotbar));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(enableHotbarButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.hotbar = def.features.hotbar);
         y += widgetHeight + gap;
 
         Button enableContainersButton = Button.builder(getFeatureText("Containers", cfg.features.containers), button -> {
             cfg.features.containers = !cfg.features.containers;
             button.setMessage(getFeatureText("Containers", cfg.features.containers));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(enableContainersButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.containers = def.features.containers);
         y += widgetHeight + gap;
 
         Button containerTextPanelsButton = Button.builder(getFeatureText("Container Text Panels", cfg.features.containerTextPanels), button -> {
             cfg.features.containerTextPanels = !cfg.features.containerTextPanels;
             button.setMessage(getFeatureText("Container Text Panels", cfg.features.containerTextPanels));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(containerTextPanelsButton, y).active = cfg.features.enableRedesign && cfg.features.containers;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.containerTextPanels = def.features.containerTextPanels);
         y += widgetHeight + gap;
 
         Button cancelDarkeningButton = Button.builder(getFeatureText("Cancel Screen Darkening", cfg.features.cancelScreenDarkening), button -> {
             cfg.features.cancelScreenDarkening = !cfg.features.cancelScreenDarkening;
             button.setMessage(getFeatureText("Cancel Screen Darkening", cfg.features.cancelScreenDarkening));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(cancelDarkeningButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.cancelScreenDarkening = def.features.cancelScreenDarkening);
         y += widgetHeight + gap * 2;
 
         addTitle("Appearance", widgetX, y, widgetWidth);
         y += widgetHeight;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Tint Alpha"), 0f, 1f, cfg.defaultTintAlpha, v -> cfg.defaultTintAlpha = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Tint Alpha"), 0f, 1f, cfg.defaultTintAlpha, v -> cfg.defaultTintAlpha = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultTintAlpha = def.defaultTintAlpha);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.intSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Blur Radius"), 0, 32, cfg.defaultBlurRadius, v -> cfg.defaultBlurRadius = v), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.intSlider(widgetX, y, ctrlWidth, widgetHeight, t("Blur Radius"), 0, 32, cfg.defaultBlurRadius, v -> cfg.defaultBlurRadius = v), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultBlurRadius = def.defaultBlurRadius);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Smoothing"), -0.02f, 0.02f, cfg.defaultSmoothing, v -> cfg.defaultSmoothing = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Smoothing"), -0.02f, 0.02f, cfg.defaultSmoothing, v -> cfg.defaultSmoothing = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultSmoothing = def.defaultSmoothing);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.intSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Default Layer"), 0, 15, cfg.defaultLayer, v -> cfg.defaultLayer = v), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.intSlider(widgetX, y, ctrlWidth, widgetHeight, t("Default Layer"), 0, 15, cfg.defaultLayer, v -> cfg.defaultLayer = v), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultLayer = def.defaultLayer);
         y += widgetHeight + gap * 2;
 
         addTitle("Shadow", widgetX, y, widgetWidth);
         y += widgetHeight;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Shadow Expand"), 0f, 100f, cfg.defaultShadowExpand, v -> cfg.defaultShadowExpand = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Shadow Expand"), 0f, 100f, cfg.defaultShadowExpand, v -> cfg.defaultShadowExpand = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultShadowExpand = def.defaultShadowExpand);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Shadow Factor"), 0f, 1f, cfg.defaultShadowFactor, v -> cfg.defaultShadowFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Shadow Factor"), 0f, 1f, cfg.defaultShadowFactor, v -> cfg.defaultShadowFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultShadowFactor = def.defaultShadowFactor);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Shadow Offset Y"), -10f, 10f, cfg.defaultShadowOffsetY, v -> cfg.defaultShadowOffsetY = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Shadow Offset Y"), -10f, 10f, cfg.defaultShadowOffsetY, v -> cfg.defaultShadowOffsetY = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultShadowOffsetY = def.defaultShadowOffsetY);
         y += widgetHeight + gap * 2;
 
         addTitle("Refraction", widgetX, y, widgetWidth);
         y += widgetHeight;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Refraction Thickness"), 1f, 60f, cfg.defaultRefThickness, v -> cfg.defaultRefThickness = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Refraction Thickness"), 1f, 60f, cfg.defaultRefThickness, v -> cfg.defaultRefThickness = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultRefThickness = def.defaultRefThickness);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Refraction Factor"), 1.0f, 2.5f, cfg.defaultRefFactor, v -> cfg.defaultRefFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Refraction Factor"), 1.0f, 2.5f, cfg.defaultRefFactor, v -> cfg.defaultRefFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultRefFactor = def.defaultRefFactor);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Fresnel Range"), 0f, 60f, cfg.defaultRefFresnelRange, v -> cfg.defaultRefFresnelRange = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Fresnel Range"), 0f, 60f, cfg.defaultRefFresnelRange, v -> cfg.defaultRefFresnelRange = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultRefFresnelRange = def.defaultRefFresnelRange);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Fresnel Hardness"), 0f, 100f, cfg.defaultRefFresnelHardness, v -> cfg.defaultRefFresnelHardness = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Fresnel Hardness"), 0f, 100f, cfg.defaultRefFresnelHardness, v -> cfg.defaultRefFresnelHardness = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultRefFresnelHardness = def.defaultRefFresnelHardness);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Fresnel Factor"), 0f, 100f, cfg.defaultRefFresnelFactor, v -> cfg.defaultRefFresnelFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Fresnel Factor"), 0f, 100f, cfg.defaultRefFresnelFactor, v -> cfg.defaultRefFresnelFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultRefFresnelFactor = def.defaultRefFresnelFactor);
         y += widgetHeight + gap * 2;
 
         addTitle("Glare", widgetX, y, widgetWidth);
         y += widgetHeight;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Glare Range"), 0f, 60f, cfg.defaultGlareRange, v -> cfg.defaultGlareRange = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Glare Range"), 0f, 60f, cfg.defaultGlareRange, v -> cfg.defaultGlareRange = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultGlareRange = def.defaultGlareRange);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Glare Factor"), 0f, 100f, cfg.defaultGlareFactor, v -> cfg.defaultGlareFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Glare Factor"), 0f, 100f, cfg.defaultGlareFactor, v -> cfg.defaultGlareFactor = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.defaultGlareFactor = def.defaultGlareFactor);
         y += widgetHeight + gap * 2;
 
         addTitle("Interactions", widgetX, y, widgetWidth);
         y += widgetHeight;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Hover Scale (px)"), 0f, 6f, cfg.hoverScalePx, v -> cfg.hoverScalePx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Hover Scale (px)"), 0f, 6f, cfg.hoverScalePx, v -> cfg.hoverScalePx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.hoverScalePx = def.hoverScalePx);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Press Flex (px)"), 0f, 8f, cfg.focusScalePx, v -> cfg.focusScalePx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Press Flex (px)"), 0f, 8f, cfg.focusScalePx, v -> cfg.focusScalePx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.focusScalePx = def.focusScalePx);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Press Rim Width (px)"), 0f, 6f, cfg.focusBorderWidthPx, v -> cfg.focusBorderWidthPx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Press Rim Width (px)"), 0f, 6f, cfg.focusBorderWidthPx, v -> cfg.focusBorderWidthPx = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.focusBorderWidthPx = def.focusBorderWidthPx);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Press Light Strength"), 0f, 1f, cfg.focusBorderIntensity, v -> cfg.focusBorderIntensity = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Press Light Strength"), 0f, 1f, cfg.focusBorderIntensity, v -> cfg.focusBorderIntensity = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.focusBorderIntensity = def.focusBorderIntensity);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Press Response Speed"), 0f, 4f, cfg.focusBorderSpeed, v -> cfg.focusBorderSpeed = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Press Response Speed"), 0f, 4f, cfg.focusBorderSpeed, v -> cfg.focusBorderSpeed = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.focusBorderSpeed = def.focusBorderSpeed);
         y += widgetHeight + gap * 2;
 
         addTitle("Glass Style", widgetX, y, widgetWidth);
@@ -162,8 +190,9 @@ public class ReGlassConfigScreen extends Screen {
         Button glassStyleButton = Button.builder(getGlassStyleText(cfg.glassStyle), button -> {
             cfg.glassStyle = (cfg.glassStyle + 1) % 3;
             button.setMessage(getGlassStyleText(cfg.glassStyle));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(glassStyleButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.glassStyle = def.glassStyle);
         y += widgetHeight + gap * 2;
 
         addTitle("Debug", widgetX, y, widgetWidth);
@@ -172,19 +201,24 @@ public class ReGlassConfigScreen extends Screen {
         Button pixelatedGridButton = Button.builder(getFeatureText("Pixelated Grid", cfg.features.pixelatedGrid), button -> {
             cfg.features.pixelatedGrid = !cfg.features.pixelatedGrid;
             button.setMessage(getFeatureText("Pixelated Grid", cfg.features.pixelatedGrid));
-        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(pixelatedGridButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.pixelatedGrid = def.features.pixelatedGrid);
         y += widgetHeight + gap;
 
-        addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Grid Size"), 1f, 32f, cfg.pixelatedGridSize, v -> cfg.pixelatedGridSize = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.floatSlider(widgetX, y, ctrlWidth, widgetHeight, t("Grid Size"), 1f, 32f, cfg.pixelatedGridSize, v -> cfg.pixelatedGridSize = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.pixelatedGridSize = def.pixelatedGridSize);
         y += widgetHeight + gap;
-        addSlider(MappedSlider.intSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Debug Step"), 0, 9, Math.round(cfg.debugStep), v -> cfg.debugStep = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addSlider(MappedSlider.intSlider(widgetX, y, ctrlWidth, widgetHeight, t("Debug Step"), 0, 9, Math.round(cfg.debugStep), v -> cfg.debugStep = v.floatValue()), y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.debugStep = def.debugStep);
         y += widgetHeight + gap;
 
         this.totalListHeight = y;
 
-        addRenderableWidget(Button.builder(Component.translatable("controls.reset"), b -> {
+        addRenderableWidget(Button.builder(t("Reset All"), b -> {
             ReGlassSettingsIO.apply(new ReGlassSettingsIO.Data());
+            cfg.defaultLayer = def.defaultLayer;
+            cfg.debugStep = def.debugStep;
             if (this.minecraft != null) {
                 this.minecraft.gui.setScreen(new ReGlassConfigScreen(this.parent));
             }
@@ -214,17 +248,38 @@ public class ReGlassConfigScreen extends Screen {
         previewRounded = addRenderableWidget(new LiquidGlassWidget(previewX + 20, previewY + 120, 140, 60, s2).setCornerRadiusPx(16f));
     }
 
+    /** Translatable label; the key is derived from the English label (e.g. "Tint Alpha" -> mya_glass_gui.config.tint_alpha). */
+    private static Component t(String en) {
+        String slug = en.toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        return Component.translatable("mya_glass_gui.config." + slug);
+    }
+
+    private void rebuildKeepingScroll() {
+        if (this.minecraft == null) return;
+        ReGlassConfigScreen next = new ReGlassConfigScreen(this.parent);
+        next.scrollPosition = this.scrollPosition;
+        this.minecraft.gui.setScreen(next);
+    }
+
+    private void addResetButton(int x, int y, Runnable reset) {
+        Button b = Button.builder(Component.literal("\u21BA"), button -> {
+            reset.run();
+            rebuildKeepingScroll();
+        }).bounds(x, y, 20, 20).build();
+        addPositionedWidget(b, y);
+    }
+
     private Component getEnableRedesignText() {
-        return Component.literal("ReGlass Redesign: ").append(ReGlassConfig.INSTANCE.features.enableRedesign ? Component.translatable("options.on") : Component.translatable("options.off"));
+        return Component.empty().append(t("ReGlass Redesign")).append(": ").append(ReGlassConfig.INSTANCE.features.enableRedesign ? Component.translatable("options.on") : Component.translatable("options.off"));
     }
 
     private static Component getGlassStyleText(int style) {
         String name = style == 1 ? "Clear" : (style == 2 ? "Tinted" : "Regular");
-        return Component.literal("Glass: " + name);
+        return Component.empty().append(t("Glass")).append(": ").append(t(name));
     }
 
     private Component getFeatureText(String feature, boolean enabled) {
-        return Component.literal(feature + ": ").append(enabled ? Component.translatable("options.on") : Component.translatable("options.off"));
+        return Component.empty().append(t(feature)).append(": ").append(enabled ? Component.translatable("options.on") : Component.translatable("options.off"));
     }
 
     private <T extends AbstractWidget> T addPositionedWidget(T widget, int y) {
@@ -237,7 +292,7 @@ public class ReGlassConfigScreen extends Screen {
     }
 
     private void addTitle(String title, int x, int y, int width) {
-        addPositionedWidget(new TitleWidget(x, y, width, 20, Component.literal(title)), y);
+        addPositionedWidget(new TitleWidget(x, y, width, 20, t(title)), y);
     }
 
     @Override
@@ -256,7 +311,7 @@ public class ReGlassConfigScreen extends Screen {
 
         super.extractRenderState(context, mouseX, mouseY, delta);
 
-        context.centeredText(this.font, Component.literal("ReGlass Config (Scrollable)"), this.width / 2, 15, 0xFFFFFFFF);
+        context.centeredText(this.font, t("ReGlass Config (Scrollable)"), this.width / 2, 15, 0xFFFFFFFF);
     }
 
     @Override

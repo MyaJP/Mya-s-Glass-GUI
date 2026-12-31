@@ -24,41 +24,38 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
-    /**
-     * Error cross, same overall size and look as vanilla's (18x18, dark outline + bright core, recoloured white),
-     * but drawn with 1x1 gui-pixel steps like the arrow instead of vanilla's 2x2 art pixels.
-     * Centred exactly on the arrow centre.
-     */
+    // Vanilla's error cross art: 9x9 dots, dark outline + bright core.
+    private static final String[] CROSS = {
+            "dd.....dd",
+            "dbd...dbd",
+            ".dbd.dbd.",
+            "..dbdbd..",
+            "...dbd...",
+            "..dbdbd..",
+            ".dbd.dbd.",
+            "dbd...dbd",
+            "dd.....dd"
+    };
+
+    /** Vanilla error-cross art, recoloured white, one art dot = half a gui pixel (finer than the arrow's 1px steps). Centred on (cx, cy). */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        final int n = 18;
-        int ox = cx - 9;
-        int oy = cy - 9;
-        for (int y = 0; y < n; y++) {
-            for (int x = 0; x < n; x++) {
-                int color = 0;
-                for (int k = 0; k < 2; k++) {
-                    int c = (k == 0) ? x : (n - 1 - x);   // second diagonal = mirror image
-                    int o = c - y;                         // distance from the diagonal, in columns
-                    // 2px-wide core; below the middle the band leans the other way, so the whole shape is symmetric.
-                    boolean upper = y < n / 2;
-                    boolean core = upper ? (o == 0 || o == 1) : (o == -1 || o == 0);
-                    boolean outline = upper
-                            ? ((o >= -2 && o <= -1) || (o >= 2 && o <= 3))
-                            : ((o >= -3 && o <= -2) || (o >= 1 && o <= 2));
-                    if (y < 2 || y >= n - 2) {
-                        // The corner ends of the cross are dark only, as in vanilla.
-                        if ((core || outline) && color == 0) color = 0xE6BDBDBD;
-                    } else if (core) {
-                        color = 0xE6FFFFFF;
-                    } else if (outline && color == 0) {
-                        color = 0xE6BDBDBD;
-                    }
+        final float dot = 0.5f;
+        final float size = 9 * dot;
+        g.pose().pushMatrix();
+        g.pose().translate(cx - size / 2f, cy - size / 2f);
+        g.pose().scale(dot, dot);
+        for (int r = 0; r < 9; r++) {
+            String row = CROSS[r];
+            for (int c = 0; c < 9; c++) {
+                char ch = row.charAt(c);
+                if (ch == '.') {
+                    continue;
                 }
-                if (color != 0) {
-                    g.fill(ox + x, oy + y, ox + x + 1, oy + y + 1, color);
-                }
+                int color = ch == 'b' ? 0xE6FFFFFF : 0xE6BDBDBD;
+                g.fill(c, r, c + 1, r + 1, color);
             }
         }
+        g.pose().popMatrix();
     }
 
     public static void draw(GuiGraphicsExtractor g, AbstractContainerMenu menu, int leftPos, int topPos) {

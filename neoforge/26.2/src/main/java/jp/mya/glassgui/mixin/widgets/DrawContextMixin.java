@@ -422,7 +422,7 @@ public abstract class DrawContextMixin {
             return true;
         }
         if (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon")) {
-            // No error cross: ProgressMarks simply leaves the arrow out when the recipe can't be made.
+            // No error cross: the arrow stays as drawn by ProgressMarks.
             return true;
         }
 

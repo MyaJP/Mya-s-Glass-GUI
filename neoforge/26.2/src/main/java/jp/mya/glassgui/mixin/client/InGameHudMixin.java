@@ -88,10 +88,14 @@ public abstract class InGameHudMixin {
         int x = this.minecraft.getWindow().getGuiScaledWidth() / 2 - hotbarWidth / 2;
         int offhandY = this.minecraft.getWindow().getGuiScaledHeight() - hotbarHeight;
 
+        // Under a menu the items sit below the plate's glass, so keep the plate's blur minimal to keep them crisp.
+        WidgetStyle plateStyle = new WidgetStyle().tint(0x000000, 0.3f).layer(0);
+        if (menuOpen) plateStyle.exactBlurRadius(1);
+
         ReGlassApi.create(context)
                 .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
                 .cornerRadius(6)
-                .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
+                .style(plateStyle)
                 .render();
 
         int selectedSlot = player.getInventory().getSelectedSlot();
@@ -135,7 +139,7 @@ public abstract class InGameHudMixin {
             ReGlassApi.create(context)
                     .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
                     .cornerRadius(6f)
-                    .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
+                    .style(menuOpen ? new WidgetStyle().tint(0x000000, 0.3f).layer(0).exactBlurRadius(1) : new WidgetStyle().tint(0x000000, 0.3f).layer(0))
                     .render();
 
             mya_glass_gui$extractSlotClipped(context, offhandX + 3, offhandY + 3, tickCounter, player, offHandStack, 0, blockers);

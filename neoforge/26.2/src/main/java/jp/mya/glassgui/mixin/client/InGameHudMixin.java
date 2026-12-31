@@ -70,12 +70,16 @@ public abstract class InGameHudMixin {
             return;
         }
 
-        // A menu (options, pause, ...) can have glass of its own over the hotbar (e.g. the Done button).
-        // Hotbar items are drawn after the single glass pass, so they would sit in front of that glass.
-        // Keep the glass hotbar, but cut the items out wherever a menu widget covers them (UI wins).
+        // A menu (options, pause, ...) has glass of its own. The glass pass is pinned at the first glass widget,
+        // and everything the HUD draws afterwards (items, health, hunger, XP...) would land in front of it.
+        // So while a menu is open, queue the hotbar glass but let the menu pin the pass: the whole HUD ends up behind.
         Screen openScreen = this.minecraft.gui.screen();
-        List<int[]> blockers = (openScreen != null && !(openScreen instanceof net.minecraft.client.gui.screens.ChatScreen))
-                ? mya_glass_gui$collectBlockers(openScreen) : List.of();
+        boolean menuOpen = openScreen != null && !(openScreen instanceof net.minecraft.client.gui.screens.ChatScreen);
+        List<int[]> blockers = List.of();
+        LiquidGlassUniforms.get().deferPin = menuOpen;
+        if (menuOpen) {
+            LiquidGlassUniforms.get().hudDeferred = true;
+        }
 
         ci.cancel();
 
@@ -138,6 +142,7 @@ public abstract class InGameHudMixin {
         }
 
         LiquidGlassUniforms.get().tryApplyBlur(context);
+        LiquidGlassUniforms.get().deferPin = false;
     }
 
     @Unique

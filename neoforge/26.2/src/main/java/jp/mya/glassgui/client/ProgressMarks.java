@@ -55,7 +55,7 @@ public final class ProgressMarks {
                     best = Math.min(best, d);
                 }
                 double cov = Math.max(0.0, Math.min(1.0, 0.5 - best * scale / ramp));
-                grid[j][i] = (int) Math.round(0xE6 * cov);
+                grid[j][i] = (int) Math.round(0xFF * cov);
             }
         }
         crossAlpha = grid;

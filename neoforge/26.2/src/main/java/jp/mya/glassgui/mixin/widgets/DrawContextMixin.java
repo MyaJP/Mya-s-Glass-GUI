@@ -40,8 +40,6 @@ public abstract class DrawContextMixin {
         LiquidGlassUniforms.get().setScreenWantsBlur(true);
     }
 
-    // Whichever code pins the glass pass (our hook, or the vanilla blurred background of e.g. the pause menu),
-    // the HUD hotbar items are drawn right after it, so they sit above the hotbar glass.
     @Inject(method = "blurBeforeThisStratum", at = @At("TAIL"))
     private void mya_glass_gui$afterBlurBeforeThisStratum(CallbackInfo ci) {
         var pending = LiquidGlassUniforms.get().pendingHudItems;
@@ -485,7 +483,7 @@ public abstract class DrawContextMixin {
 
         if (path.startsWith("recipe_book/slot_")) {
             mya_glass_gui$renderRecipeCellHover(x, y, width, height);
-            // Drawn as one recessed plate under the whole grid (RecipeBookComponentMixin).
+            // Drawn as one glass plate under the whole grid (RecipeBookComponentMixin).
             return true;
         }
 
@@ -613,7 +611,10 @@ public abstract class DrawContextMixin {
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
                 .cornerRadius(6)
-                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                .hover(highlighted ? 1f : 0f)
+                .style(WidgetStyle.create()
+                        .tint(0x000000, 0.16f)
+                        .layer(3))
                 .screenSpace()
                 .render();
     }

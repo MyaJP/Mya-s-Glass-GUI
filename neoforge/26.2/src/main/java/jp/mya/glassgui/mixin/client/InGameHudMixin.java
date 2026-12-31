@@ -76,8 +76,12 @@ public abstract class InGameHudMixin {
         Screen openScreen = this.minecraft.gui.screen();
         boolean menuOpen = openScreen != null && !(openScreen instanceof net.minecraft.client.gui.screens.ChatScreen);
         List<int[]> blockers = List.of();
-        // Under a menu no glass is queued by the HUD at all: the plate is flat so the items stay crisp,
-        // and the menu's own glass is the first to pin the pass, which puts the whole HUD behind it.
+        // While a menu is open the HUD glass is queued without pinning the pass; the menu pins it after the whole HUD,
+        // which puts hotbar, items and status bars behind the menu's glass.
+        LiquidGlassUniforms.get().deferPin = menuOpen;
+        if (menuOpen) {
+            LiquidGlassUniforms.get().hudDeferred = true;
+        }
 
         ci.cancel();
 
@@ -87,15 +91,13 @@ public abstract class InGameHudMixin {
         int offhandY = this.minecraft.getWindow().getGuiScaledHeight() - hotbarHeight;
 
         // Under a menu the items sit below the plate's glass, so keep the plate's blur minimal to keep them crisp.
-        if (menuOpen) {
-            mya_glass_gui$flatPlate(context, x, offhandY, hotbarWidth, hotbarHeight, 0x59000000);
-        } else {
-            ReGlassApi.create(context)
-                    .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
-                    .cornerRadius(6)
-                    .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
-                    .render();
-        }
+        // Under a menu the items sit below the plate's glass: keep it glass (veil, rim, shadow) but without
+        // blur and edge refraction, so the items underneath stay undistorted.
+        ReGlassApi.create(context)
+                .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
+                .cornerRadius(6)
+                .style(mya_glass_gui$plateStyle(menuOpen))
+                .render();
 
         int selectedSlot = player.getInventory().getSelectedSlot();
 
@@ -116,15 +118,11 @@ public abstract class InGameHudMixin {
 
         int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
 
-        if (menuOpen) {
-            mya_glass_gui$flatPlate(context, circleX, offhandY, hotbarHeight, hotbarHeight, 0x40FFFFFF);
-        } else {
-            ReGlassApi.create(context)
-                    .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
-                    .cornerRadius(6f)
-                    .style(WidgetStyle.lens().layer(1))
-                    .render();
-        }
+        ReGlassApi.create(context)
+                .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
+                .cornerRadius(6f)
+                .style(mya_glass_gui$selectorStyle(menuOpen))
+                .render();
 
         for (int i = 0; i < 9; ++i) {
             int itemX = x + 3 + i * 20;
@@ -137,15 +135,11 @@ public abstract class InGameHudMixin {
             HumanoidArm arm = player.getMainArm().getOpposite();
             int offhandX = (arm == HumanoidArm.LEFT ? x - hotbarHeight - 4 : x + hotbarWidth + 4);
 
-            if (menuOpen) {
-                mya_glass_gui$flatPlate(context, offhandX, offhandY, hotbarHeight, hotbarHeight, 0x59000000);
-            } else {
-                ReGlassApi.create(context)
-                        .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
-                        .cornerRadius(6f)
-                        .style(new WidgetStyle().tint(0x000000, 0.3f).layer(0))
-                        .render();
-            }
+            ReGlassApi.create(context)
+                    .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
+                    .cornerRadius(6f)
+                    .style(mya_glass_gui$plateStyle(menuOpen))
+                    .render();
 
             mya_glass_gui$extractSlotClipped(context, offhandX + 3, offhandY + 3, tickCounter, player, offHandStack, 0, blockers);
         }
@@ -154,14 +148,22 @@ public abstract class InGameHudMixin {
         LiquidGlassUniforms.get().deferPin = false;
     }
 
-    /** Flat rounded plate (no glass), used under menus so the hotbar contents stay crisp. */
     @Unique
-    private static void mya_glass_gui$flatPlate(GuiGraphicsExtractor c, int x, int y, int w, int h, int color) {
-        c.fill(x + 2, y, x + w - 2, y + h, color);
-        c.fill(x + 1, y + 1, x + 2, y + h - 1, color);
-        c.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, color);
-        c.fill(x, y + 2, x + 1, y + h - 2, color);
-        c.fill(x + w - 1, y + 2, x + w, y + h - 2, color);
+    private static WidgetStyle mya_glass_gui$plateStyle(boolean menuOpen) {
+        WidgetStyle st = new WidgetStyle().tint(0x000000, 0.3f).layer(0);
+        if (menuOpen) {
+            st.exactBlurRadius(1).refractionThickness(0.5f).refractionFactor(1.5f).refractionDispersion(0f);
+        }
+        return st;
+    }
+
+    @Unique
+    private static WidgetStyle mya_glass_gui$selectorStyle(boolean menuOpen) {
+        WidgetStyle st = WidgetStyle.lens().layer(1);
+        if (menuOpen) {
+            st.exactBlurRadius(1).refractionThickness(3f).refractionDispersion(0f);
+        }
+        return st;
     }
 
     @Unique

@@ -71,6 +71,7 @@ public final class LiquidGlassUniforms {
         calc.putFloat();
         calc.putFloat();
         calc.putFloat();
+        calc.putFloat(); // VeilScale
         int customUniformsSize = calc.get();
         customUniforms = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui CustomUniforms", 130, customUniformsSize);
 
@@ -139,6 +140,8 @@ public final class LiquidGlassUniforms {
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderWidthPx());
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderIntensity());
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderSpeed());
+            // Clear = nearly no white veil, Regular = as before, Tinted = frostier.
+            b.putFloat(config.glassStyle == 1 ? 0.35f : (config.glassStyle == 2 ? 1.8f : 1.0f));
         }
 
         try (var map = bgConfig.map(false, true)) {

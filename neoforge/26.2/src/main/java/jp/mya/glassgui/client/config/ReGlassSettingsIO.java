@@ -88,6 +88,7 @@ public final class ReGlassSettingsIO {
         d.focusBorderWidthPx = c.focusBorderWidthPx;
         d.focusBorderIntensity = c.focusBorderIntensity;
         d.focusBorderSpeed = c.focusBorderSpeed;
+        d.glassStyle = c.glassStyle;
 
         return d;
     }
@@ -137,6 +138,7 @@ public final class ReGlassSettingsIO {
         c.focusBorderWidthPx = d.focusBorderWidthPx;
         c.focusBorderIntensity = d.focusBorderIntensity;
         c.focusBorderSpeed = d.focusBorderSpeed;
+        c.glassStyle = Math.max(0, Math.min(2, d.glassStyle));
     }
 
     public static class Data {
@@ -184,5 +186,6 @@ public final class ReGlassSettingsIO {
         public float focusBorderWidthPx = 2.04f;
         public float focusBorderIntensity = 0.75f;
         public float focusBorderSpeed = 1.6f;
+        public int glassStyle = 0;
     }
 }

@@ -26,6 +26,7 @@ layout(std140) uniform CustomUniforms {
     float FocusBorderWidthPx;
     float FocusBorderIntensity;
     float FocusBorderSpeed;
+    float VeilScale;
 };
 
 #define MAX_WIDGETS 64
@@ -287,6 +288,13 @@ void main() {
             else if (dot(tint.rgb, vec3(1.0)) < 0.02) tint = vec4(1.0, 1.0, 1.0, 0.125); // every dark tint -> exactly 10% white
             vec4 extra = Extra0[idx];
 
+            // Larger plates read as more opaque and refract less (Apple: bigger glass = frostier, calmer).
+            vec4 wrc = Rects[idx];
+            float sizeFrac = min(wrc.z, wrc.w) / inSize.y;           // short side as a fraction of screen height
+            float large = smoothstep(0.25, 0.55, sizeFrac);          // 0 for buttons/small panels, 1 for the big GUI plate
+            // Clear / Regular / Tinted: scale the white veil. Large plates get a little extra frost.
+            tint.a = clamp(tint.a * VeilScale + (tint.rgb.r > 0.99 && tint.rgb.g > 0.99 && tint.rgb.b > 0.99 ? 0.05 * large : 0.0), 0.0, 0.6);
+
             float refThickness = o0.x;
             float refFactor = o0.y;
             float refDisp = o0.z;
@@ -312,7 +320,7 @@ void main() {
             float edgeFactor = -tan(thetaT - thetaI);
             if (nmerged >= refThickness) edgeFactor = 0.0;
 
-            vec2 refrOffset = -normal * edgeFactor * 0.08 * vec2(inSize.y / inSize.x, 1.0);
+            vec2 refrOffset = -normal * edgeFactor * 0.08 * mix(1.0, 0.55, large) * vec2(inSize.y / inSize.x, 1.0);
             vec4 blurred = sampleBlur(blurIndex, uvPix + refrOffset);
 
             vec4 dispPixel;
@@ -324,6 +332,13 @@ void main() {
                 dispPixel.g = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NG - 1.0) * refDisp)).g;
                 dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NB - 1.0) * refDisp)).b;
                 dispPixel.a = 1.0;
+            }
+
+            // Saturation lift after blur (Apple-like glass makes what is behind it richer; reproductions use x1.3-1.6).
+            {
+                const float GLASS_SATURATION = 1.35;
+                float lum = dot(dispPixel.rgb, vec3(0.2126, 0.7152, 0.0722));
+                dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, GLASS_SATURATION), 0.0, 1.0);
             }
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
@@ -355,7 +370,7 @@ void main() {
                 float thin2 = smoothstep(1.9, 2.4, d) * (1.0 - smoothstep(2.9, 3.4, d)); // second 1px white band, right inside the first
                 float lightAmt = clamp(hz * hz * ((normal.y > 0.0) ? 0.60 : 0.48) * (thin + thin2 / 3.0), 0.0, 0.9); // top 60%/20%, bottom 48%/16%
                 outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
-                outColor.rgb *= 1.0 - 0.94 * vt * vt * blackBand; // almost pure black, 1px, on the vertical edges
+                outColor.rgb *= 1.0 - 0.35 * vt * vt * blackBand; // soft dark 1px on the vertical edges (was almost pure black)
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

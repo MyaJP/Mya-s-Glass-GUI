@@ -156,6 +156,16 @@ public class ReGlassConfigScreen extends Screen {
         addSlider(MappedSlider.floatSlider(widgetX, y, widgetWidth, widgetHeight, Component.literal("Press Response Speed"), 0f, 4f, cfg.focusBorderSpeed, v -> cfg.focusBorderSpeed = v.floatValue()), y).active = cfg.features.enableRedesign;
         y += widgetHeight + gap * 2;
 
+        addTitle("Glass Style", widgetX, y, widgetWidth);
+        y += widgetHeight;
+
+        Button glassStyleButton = Button.builder(getGlassStyleText(cfg.glassStyle), button -> {
+            cfg.glassStyle = (cfg.glassStyle + 1) % 3;
+            button.setMessage(getGlassStyleText(cfg.glassStyle));
+        }).bounds(widgetX, y, widgetWidth, widgetHeight).build();
+        addPositionedWidget(glassStyleButton, y).active = cfg.features.enableRedesign;
+        y += widgetHeight + gap * 2;
+
         addTitle("Debug", widgetX, y, widgetWidth);
         y += widgetHeight;
 
@@ -206,6 +216,11 @@ public class ReGlassConfigScreen extends Screen {
 
     private Component getEnableRedesignText() {
         return Component.literal("ReGlass Redesign: ").append(ReGlassConfig.INSTANCE.features.enableRedesign ? Component.translatable("options.on") : Component.translatable("options.off"));
+    }
+
+    private static Component getGlassStyleText(int style) {
+        String name = style == 1 ? "Clear" : (style == 2 ? "Tinted" : "Regular");
+        return Component.literal("Glass: " + name);
     }
 
     private Component getFeatureText(String feature, boolean enabled) {

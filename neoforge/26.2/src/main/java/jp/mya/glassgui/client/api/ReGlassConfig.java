@@ -52,6 +52,9 @@ public class ReGlassConfig {
     public float focusBorderIntensity = 0.75f;
     public float focusBorderSpeed = 1.6f;
 
+    /** Glass look: 0 = Regular, 1 = Clear (more transparent), 2 = Tinted (frostier, more opaque). */
+    public int glassStyle = 0;
+
     private ReGlassConfig() {}
 
     public static class Features {

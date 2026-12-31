@@ -422,11 +422,7 @@ public abstract class DrawContextMixin {
             return true;
         }
         if (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon")) {
-            // The arrow itself is drawn by ProgressMarks; put a white cross on it.
-            boolean has = jp.mya.glassgui.client.ProgressMarks.arrowCx != Integer.MIN_VALUE;
-            jp.mya.glassgui.client.ProgressMarks.cross((GuiGraphicsExtractor)(Object) this,
-                    has ? jp.mya.glassgui.client.ProgressMarks.arrowCx : x + width / 2,
-                    has ? jp.mya.glassgui.client.ProgressMarks.arrowCy : y + height / 2);
+            // No error cross: ProgressMarks simply leaves the arrow out when the recipe can't be made.
             return true;
         }
 

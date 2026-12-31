@@ -37,10 +37,6 @@ public final class LiquidGlassUniforms {
 
     private final List<LiquidGlassGuiElementRenderState> widgets = new ArrayList<>();
     private boolean screenWantsBlur = false;
-    /** While true, glass widgets are queued but do not pin the glass pass (HUD drawn under a menu). */
-    public boolean deferPin = false;
-    /** A HUD queued glass with the pin deferred; the open screen must pin the pass itself. */
-    public boolean hudDeferred = false;
 
     private List<Integer> usedBlurRadiiOrdered = new ArrayList<>();
     private final HashMap<Integer, Integer> blurRadiusToIndex = new HashMap<>();
@@ -92,8 +88,6 @@ public final class LiquidGlassUniforms {
     public void beginFrame(double dtSeconds) {
         widgets.clear();
         screenWantsBlur = false;
-        deferPin = false;
-        hudDeferred = false;
         usedBlurRadiiOrdered.clear();
         blurRadiusToIndex.clear();
         this.dtSeconds = Math.max(0.0, dtSeconds);
@@ -157,7 +151,6 @@ public final class LiquidGlassUniforms {
     }
 
     public void tryApplyBlur(GuiGraphicsExtractor context) {
-        if (deferPin) return;
         if (!screenWantsBlur) {
             context.blurBeforeThisStratum();
             screenWantsBlur = true;

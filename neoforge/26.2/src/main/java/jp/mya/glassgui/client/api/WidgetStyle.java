@@ -63,8 +63,6 @@ public class WidgetStyle {
     public WidgetStyle smoothing(float factor) { this.hasSmoothing = true; this.smoothingFactor = factor; return this; }
     public WidgetStyle layer(int v) { this.hasLayer = true; this.layer = v; return this; }
     public WidgetStyle fadeKey(long key) { this.hasFadeKey = true; this.fadeKey = key; return this; }
-    /** Blur radius in real pixels (1 = practically no blur). */
-    public WidgetStyle exactBlurRadius(int radius) { return blurRadius(radius); }
     public WidgetStyle blurRadius(int radius) { this.hasBlurRadius = true; this.blurRadius = Math.max(1, radius); return this; }
     public WidgetStyle shadow(float expand, float factor, float offsetX, float offsetY) { this.hasShadow = true; this.shadowExpand = expand; this.shadowFactor = factor; this.shadowOffsetX = offsetX; this.shadowOffsetY = offsetY; return this; }
     public WidgetStyle shadowColor(int color, float alpha) { this.hasShadow = true; this.shadowColor = color; this.shadowColorAlpha = alpha; return this; }

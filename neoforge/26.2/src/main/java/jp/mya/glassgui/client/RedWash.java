@@ -6,46 +6,55 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Red wash for the recipe book's ghost slots ("missing ingredients"): one separate rounded square per slot, anti-aliased.
- * Ordinary slots get an 18px square (exactly one slot); the enlarged result slot
- * gets the 22px / radius 6 shape of the slot wells.
+ * Red wash for the recipe book's ghost slots ("missing ingredients"): one 22px rounded square (radius 6, the shape of a
+ * slot well) per slot, anti-aliased. Where neighbours overlap, the red is painted only once: every new square tops each
+ * pixel up from the coverage of the squares before it to the coverage of the union, so overlaps never get darker.
  */
 public final class RedWash {
+    private static final float HALF = 11f;
+    private static final float RADIUS = 6f;
     private static final float ALPHA = 0.42f;
     private static final int RGB = 0xFF2D2D;
 
     private static int frame = Integer.MIN_VALUE;
-    private static final List<float[]> DONE = new ArrayList<>();
+    private static final List<float[]> CENTRES = new ArrayList<>();
 
     private RedWash() {
     }
 
-    private static float box(float px, float py, float cx, float cy, float half, float radius) {
-        float qx = Math.abs(px - cx) - (half - radius);
-        float qy = Math.abs(py - cy) - (half - radius);
+    private static float box(float px, float py, float cx, float cy) {
+        float qx = Math.abs(px - cx) - (HALF - RADIUS);
+        float qy = Math.abs(py - cy) - (HALF - RADIUS);
         float ox = Math.max(qx, 0f);
         float oy = Math.max(qy, 0f);
-        return (float) Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0f) - radius;
+        return (float) Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0f) - RADIUS;
+    }
+
+    /** Distance to the (hard) union of the first {@code n} squares. */
+    private static float field(float px, float py, int n) {
+        float d = 1e6f;
+        for (int i = 0; i < n; i++) {
+            float[] c = CENTRES.get(i);
+            d = Math.min(d, box(px, py, c[0], c[1]));
+        }
+        return d;
     }
 
     public static void add(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
         int fid = LiquidGlassUniforms.frameId;
         if (fid != frame) {
             frame = fid;
-            DONE.clear();
+            CENTRES.clear();
         }
         float cx = (x0 + x1) / 2f;
         float cy = (y0 + y1) / 2f;
-        for (float[] c : DONE) {
+        for (float[] c : CENTRES) {
             if (c[0] == cx && c[1] == cy) {
                 return;
             }
         }
-        DONE.add(new float[] {cx, cy});
-
-        boolean big = (x1 - x0) > 16;
-        float half = big ? 11f : 9f;
-        float radius = big ? 6f : 5f;
+        CENTRES.add(new float[] {cx, cy});
+        int n = CENTRES.size();
 
         double scale = 2.0;
         try {
@@ -54,9 +63,9 @@ public final class RedWash {
         }
         scale = Math.max(1.0, scale);
 
-        int ox = (int) Math.floor(cx - half - 1);
-        int oy = (int) Math.floor(cy - half - 1);
-        int w = (int) Math.ceil((half * 2 + 3) * scale) + 1;
+        int ox = (int) Math.floor(cx - HALF - 1);
+        int oy = (int) Math.floor(cy - HALF - 1);
+        int w = (int) Math.ceil((HALF * 2 + 3) * scale) + 1;
         int h = w;
 
         g.pose().pushMatrix();
@@ -70,9 +79,18 @@ public final class RedWash {
                 int a = 0;
                 if (i < w) {
                     float px = (float) (ox + (i + 0.5) / scale);
-                    float d = box(px, py, cx, cy, half, radius);
-                    float cov = Math.max(0f, Math.min(1f, 0.5f - d * (float) scale));
-                    a = Math.round(ALPHA * cov * 255f);
+                    float covNew = Math.max(0f, Math.min(1f, 0.5f - field(px, py, n) * (float) scale));
+                    if (covNew > 0f) {
+                        float covOld = 0f;
+                        if (n > 1) {
+                            covOld = Math.max(0f, Math.min(1f, 0.5f - field(px, py, n - 1) * (float) scale));
+                        }
+                        float ao = ALPHA * covOld;
+                        float an = ALPHA * covNew;
+                        if (an > ao) {
+                            a = Math.round((an - ao) / (1f - ao) * 255f);
+                        }
+                    }
                 }
                 if (a != runAlpha || i == w) {
                     if (runAlpha > 0) {

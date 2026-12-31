@@ -118,6 +118,7 @@ public abstract class InGameHudMixin {
         int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
 
         WidgetStyle selectorStyle = WidgetStyle.lens().layer(1);
+        if (menuOpen) selectorStyle.exactBlurRadius(1);
 
         ReGlassApi.create(context)
                 .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)

@@ -41,6 +41,8 @@ public final class LiquidGlassUniforms {
     public boolean deferPin = false;
     /** A HUD queued glass with the pin deferred; the open screen must pin the pass itself. */
     public boolean hudDeferred = false;
+    /** Hotbar items to draw above the glass once the open screen has pinned the pass. */
+    public java.util.function.Consumer<GuiGraphicsExtractor> pendingHudItems = null;
 
     private List<Integer> usedBlurRadiiOrdered = new ArrayList<>();
     private final HashMap<Integer, Integer> blurRadiusToIndex = new HashMap<>();
@@ -95,6 +97,7 @@ public final class LiquidGlassUniforms {
         screenWantsBlur = false;
         deferPin = false;
         hudDeferred = false;
+        pendingHudItems = null;
         usedBlurRadiiOrdered.clear();
         blurRadiusToIndex.clear();
         this.dtSeconds = Math.max(0.0, dtSeconds);

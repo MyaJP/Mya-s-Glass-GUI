@@ -24,8 +24,8 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
-    private static final float CROSS_SIZE = 11f;      // gui px, overall width/height (as tall as the arrow head)
-    private static final float CROSS_THICK = 1.5f;    // gui px, thickness of each bar
+    private static final float CROSS_SIZE = 14f;      // gui px, overall width/height
+    private static final float CROSS_THICK = 1.75f;   // gui px, thickness of each bar
     private static double crossCachedScale = -1;
     private static int[][] crossAlpha;                // anti-aliased coverage per framebuffer pixel (0..255)
     private static int crossHalf;                     // grid is (2*half) x (2*half) framebuffer pixels

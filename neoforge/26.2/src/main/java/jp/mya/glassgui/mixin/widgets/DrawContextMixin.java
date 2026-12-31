@@ -329,7 +329,7 @@ public abstract class DrawContextMixin {
             jp.mya.glassgui.client.RedWash.add((GuiGraphicsExtractor)(Object) this, x0, y0, x1, y1);
             ci.cancel();
         }
-        if (color == 0x40FFFFFF && x1 - x0 == 16 && y1 - y0 == 16 && ReGlassConfig.INSTANCE.features.enableRedesign
+        if (color == 0x30FFFFFF && x1 - x0 == 16 && y1 - y0 == 16 && ReGlassConfig.INSTANCE.features.enableRedesign
                 && ReGlassConfig.INSTANCE.features.containers && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) {
             ci.cancel();
         }

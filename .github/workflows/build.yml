@@ -44,20 +44,6 @@ jobs:
           chmod +x gradlew
           ./gradlew -p '${{ matrix.mc }}' build --stacktrace
 
-      - name: Probe vanilla ghost slots (temporary)
-        if: matrix.loader == 'neoforge' && matrix.mc == '26.2'
-        continue-on-error: true
-        run: |
-          J=$(grep -rl --include=*.jar -s "recipebook/GhostSlots" ~/.gradle neoforge/26.2/build 2>/dev/null | head -3)
-          echo "JARS: $J"
-          for j in $J; do
-            mkdir -p /tmp/probe && cd /tmp/probe && unzip -qo "$j" 'net/minecraft/client/gui/screens/recipebook/GhostSlots*.class' 'net/minecraft/client/gui/GuiGraphicsExtractor.class' 2>/dev/null
-            ls -R /tmp/probe | head -20
-            javap -p -c -constants -cp /tmp/probe net.minecraft.client.gui.screens.recipebook.GhostSlots | head -250
-            javap -p -cp /tmp/probe net.minecraft.client.gui.GuiGraphicsExtractor | grep -n " fill" 
-            break
-          done
-
       - name: Collect jar
         run: |
           mkdir -p out

@@ -24,35 +24,49 @@ public final class ProgressMarks {
     private ProgressMarks() {
     }
 
-    // Vanilla's error cross art: 9x9 dots, dark outline + bright core.
-    private static final String[] CROSS = {
-            "dd.....dd",
-            "dbd...dbd",
-            ".dbd.dbd.",
-            "..dbdbd..",
-            "...dbd...",
-            "..dbdbd..",
-            ".dbd.dbd.",
-            "dbd...dbd",
-            "dd.....dd"
-    };
+    private static final int CROSS_N = 22;      // art dots per side
+    private static final float CROSS_DOT = 0.5f; // one art dot = half a gui pixel (finer than the arrow's 1px steps)
 
-    /** Vanilla error-cross art, recoloured white, one art dot = half a gui pixel (finer than the arrow's 1px steps). Centred on (cx, cy). */
+    /**
+     * Error cross: vanilla's look (dark outline + bright core, recoloured white) at 22x22 half-pixel dots,
+     * i.e. 11x11 gui px - as tall as the arrow head. Point-symmetric, centred on (cx, cy).
+     */
     public static void cross(GuiGraphicsExtractor g, int cx, int cy) {
-        final float dot = 0.5f;
-        final float size = 9 * dot;
+        final int n = CROSS_N;
+        final int coreW = 2;
+        final int outW = 2;
+        final int endRows = 2;
+        float size = n * CROSS_DOT;
         g.pose().pushMatrix();
         g.pose().translate(cx - size / 2f, cy - size / 2f);
-        g.pose().scale(dot, dot);
-        for (int r = 0; r < 9; r++) {
-            String row = CROSS[r];
-            for (int c = 0; c < 9; c++) {
-                char ch = row.charAt(c);
-                if (ch == '.') {
-                    continue;
+        g.pose().scale(CROSS_DOT, CROSS_DOT);
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                int color = 0;
+                for (int k = 0; k < 2; k++) {
+                    int c = (k == 0) ? x : (n - 1 - x);   // second diagonal = mirror image
+                    int o = c - y;                         // distance from the diagonal, in columns
+                    boolean upper = y < n / 2;
+                    boolean core;
+                    boolean outline;
+                    if (upper) {
+                        core = o >= 0 && o < coreW;
+                        outline = (o >= -outW && o < 0) || (o >= coreW && o < coreW + outW);
+                    } else {
+                        core = o >= -(coreW - 1) && o <= 0;
+                        outline = (o >= -(coreW - 1) - outW && o < -(coreW - 1)) || (o >= 1 && o < 1 + outW);
+                    }
+                    if (y < endRows || y >= n - endRows) {
+                        if ((core || outline) && color == 0) color = 0xE6BDBDBD; // dark only at the ends
+                    } else if (core) {
+                        color = 0xE6FFFFFF;
+                    } else if (outline && color == 0) {
+                        color = 0xE6BDBDBD;
+                    }
                 }
-                int color = ch == 'b' ? 0xE6FFFFFF : 0xE6BDBDBD;
-                g.fill(c, r, c + 1, r + 1, color);
+                if (color != 0) {
+                    g.fill(x, y, x + 1, y + 1, color);
+                }
             }
         }
         g.pose().popMatrix();

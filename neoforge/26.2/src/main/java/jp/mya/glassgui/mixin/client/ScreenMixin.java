@@ -41,6 +41,11 @@ public class ScreenMixin {
         // The HUD queued its glass without pinning the pass; pin it here, after the whole HUD, so the HUD sits behind the menu.
         if (LiquidGlassUniforms.get().hudDeferred) {
             LiquidGlassUniforms.get().tryApplyBlur(context);
+            var pending = LiquidGlassUniforms.get().pendingHudItems;
+            if (pending != null) {
+                LiquidGlassUniforms.get().pendingHudItems = null;
+                pending.accept(context);
+            }
         }
         if ((Object) this instanceof jp.mya.glassgui.client.ContainerPlates plates) {
             plates.mya_glass_gui$drawPlates(context);

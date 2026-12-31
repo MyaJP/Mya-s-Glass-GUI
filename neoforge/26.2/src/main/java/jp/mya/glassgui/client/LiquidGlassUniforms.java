@@ -41,6 +41,8 @@ public final class LiquidGlassUniforms {
     public boolean deferPin = false;
     /** A HUD queued glass with the pin deferred; the open screen must pin the pass itself. */
     public boolean hudDeferred = false;
+    /** Hotbar items to draw above the glass once the open screen has pinned the pass. */
+    public java.util.function.Consumer<GuiGraphicsExtractor> pendingHudItems = null;
 
     private List<Integer> usedBlurRadiiOrdered = new ArrayList<>();
     private final HashMap<Integer, Integer> blurRadiusToIndex = new HashMap<>();
@@ -75,6 +77,7 @@ public final class LiquidGlassUniforms {
         calc.putFloat();
         calc.putFloat();
         calc.putFloat();
+        calc.putFloat(); // VeilScale
         int customUniformsSize = calc.get();
         customUniforms = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui CustomUniforms", 130, customUniformsSize);
 
@@ -94,6 +97,7 @@ public final class LiquidGlassUniforms {
         screenWantsBlur = false;
         deferPin = false;
         hudDeferred = false;
+        pendingHudItems = null;
         usedBlurRadiiOrdered.clear();
         blurRadiusToIndex.clear();
         this.dtSeconds = Math.max(0.0, dtSeconds);
@@ -145,6 +149,8 @@ public final class LiquidGlassUniforms {
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderWidthPx());
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderIntensity());
             b.putFloat(ReGlassAnim.INSTANCE.focusBorderSpeed());
+            // Clear = nearly no white veil, Regular = as before, Tinted = frostier.
+            b.putFloat(config.glassStyle == 1 ? 0.35f : (config.glassStyle == 2 ? 1.8f : 1.0f));
         }
 
         try (var map = bgConfig.map(false, true)) {
@@ -330,7 +336,7 @@ public final class LiquidGlassUniforms {
             for (int i = 0; i < MAX_WIDGETS; i++) {
                 if (i < renderWidgets.size()) {
                     WidgetStyle s = renderWidgets.get(i).style();
-                    b.putVec4(s.getSmoothing(), 0f, 0f, 0f);
+                    b.putVec4(s.getSmoothing(), s.isWell() ? 1f : 0f, 18f * scale, 0f);
                 } else b.putVec4(0f, 0f, 0f, 0f);
             }
 

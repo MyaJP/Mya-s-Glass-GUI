@@ -96,7 +96,7 @@ public abstract class InGameHudMixin {
         ReGlassApi.create(context)
                 .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
                 .cornerRadius(6)
-                .style(mya_glass_gui$plateStyle(menuOpen))
+                .style(mya_glass_gui$plateStyle(false))
                 .render();
 
         int selectedSlot = player.getInventory().getSelectedSlot();
@@ -121,27 +121,41 @@ public abstract class InGameHudMixin {
         ReGlassApi.create(context)
                 .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
                 .cornerRadius(6f)
-                .style(mya_glass_gui$selectorStyle(menuOpen))
+                .style(mya_glass_gui$selectorStyle(false))
                 .render();
 
-        for (int i = 0; i < 9; ++i) {
-            int itemX = x + 3 + i * 20;
-            int itemY = offhandY + 3;
-            mya_glass_gui$extractSlotClipped(context, itemX, itemY, tickCounter, player, player.getInventory().getItem(i), i + 1, blockers);
-        }
-
         ItemStack offHandStack = player.getOffhandItem();
-        if (!offHandStack.isEmpty()) {
+        int offhandX = 0;
+        boolean hasOffhand = !offHandStack.isEmpty();
+        if (hasOffhand) {
             HumanoidArm arm = player.getMainArm().getOpposite();
-            int offhandX = (arm == HumanoidArm.LEFT ? x - hotbarHeight - 4 : x + hotbarWidth + 4);
+            offhandX = (arm == HumanoidArm.LEFT ? x - hotbarHeight - 4 : x + hotbarWidth + 4);
 
             ReGlassApi.create(context)
                     .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
                     .cornerRadius(6f)
-                    .style(mya_glass_gui$plateStyle(menuOpen))
+                    .style(mya_glass_gui$plateStyle(false))
                     .render();
+        }
 
-            mya_glass_gui$extractSlotClipped(context, offhandX + 3, offhandY + 3, tickCounter, player, offHandStack, 0, blockers);
+        final int fx = x, fy = offhandY, fOffX = offhandX;
+        final boolean fHasOffhand = hasOffhand;
+        final ItemStack fOffStack = offHandStack;
+        final Screen fScreen = openScreen;
+        java.util.function.Consumer<GuiGraphicsExtractor> drawItems = g -> {
+            List<int[]> bl = (menuOpen && fScreen != null) ? mya_glass_gui$collectBlockers(fScreen) : List.of();
+            for (int i = 0; i < 9; ++i) {
+                mya_glass_gui$extractSlotClipped(g, fx + 3 + i * 20, fy + 3, tickCounter, player, player.getInventory().getItem(i), i + 1, bl);
+            }
+            if (fHasOffhand) {
+                mya_glass_gui$extractSlotClipped(g, fOffX + 3, fy + 3, tickCounter, player, fOffStack, 0, bl);
+            }
+        };
+        if (menuOpen) {
+            // Items go above the glass, drawn once the menu has pinned the glass pass (clipped around menu widgets).
+            LiquidGlassUniforms.get().pendingHudItems = drawItems;
+        } else {
+            drawItems.accept(context);
         }
 
         LiquidGlassUniforms.get().tryApplyBlur(context);

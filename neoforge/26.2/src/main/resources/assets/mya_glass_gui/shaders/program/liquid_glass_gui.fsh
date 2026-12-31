@@ -278,6 +278,8 @@ void main() {
                 if (cov > 0.0) {
                     // One flat, darker tone (no edge shading).
                     currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
+                    // Result slot whose recipe can't be made: red wash, same rounded shape.
+                    currentColor = mix(currentColor, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
                 }
                 continue;
             }

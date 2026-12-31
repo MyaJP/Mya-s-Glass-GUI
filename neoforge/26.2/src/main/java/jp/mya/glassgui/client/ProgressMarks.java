@@ -16,8 +16,6 @@ import net.minecraft.world.inventory.Slot;
  */
 public final class ProgressMarks {
     private static final int FILL = 0xA6FFFFFF;
-    /** Red wash over the result slot when the recipe can't be made (like the recipe book's "missing ingredients" red). */
-    private static final int BLOCKED_RED = 0x66FF2D2D;
 
     /** Centre of the arrow drawn this frame, or MIN_VALUE if none. */
     public static int arrowCx = Integer.MIN_VALUE;
@@ -46,13 +44,10 @@ public final class ProgressMarks {
             Slot b = menu.slots.get(1);
             plus(g, leftPos + (a.x + 16 + b.x) / 2, topPos + a.y + 8);
             arrowBetween(g, leftPos, topPos, b.x + 16, menu.slots.get(2));
-            redIfBlocked(g, menu, leftPos, topPos, 0, 1, 2);
         } else if (menu instanceof SmithingMenu && menu.slots.size() > 3) {
             arrowBetween(g, leftPos, topPos, menu.slots.get(2).x + 16, menu.slots.get(3));
-            redIfBlocked(g, menu, leftPos, topPos, 0, 1, 2, 3);
         } else if (menu instanceof GrindstoneMenu && menu.slots.size() > 2) {
             arrowBetween(g, leftPos, topPos, Math.max(menu.slots.get(0).x, menu.slots.get(1).x) + 16, menu.slots.get(2));
-            redIfBlocked(g, menu, leftPos, topPos, 0, 1, 2);
         } else if (menu instanceof CartographyTableMenu && menu.slots.size() > 1) {
             Slot a = menu.slots.get(0);
             Slot b = menu.slots.get(1);
@@ -61,24 +56,30 @@ public final class ProgressMarks {
     }
 
     /**
-     * When some input slot holds an item but the result slot (the last index) is empty, the recipe can't be made:
-     * tint the result slot's well red. Same 22px square the slot well covers (3px around the 16px item).
+     * The result slot of an anvil / smithing table / grindstone whose recipe can't be made: some input slot holds an item
+     * while the result slot (the last index) is empty. Its slot well is drawn with a red wash. Null otherwise.
      */
-    private static void redIfBlocked(GuiGraphicsExtractor g, AbstractContainerMenu menu, int leftPos, int topPos, int... slotIdx) {
-        Slot result = menu.slots.get(slotIdx[slotIdx.length - 1]);
+    public static Slot blockedResultSlot(AbstractContainerMenu menu) {
+        int[] idx;
+        if (menu instanceof AnvilMenu && menu.slots.size() > 2) {
+            idx = new int[] {0, 1, 2};
+        } else if (menu instanceof SmithingMenu && menu.slots.size() > 3) {
+            idx = new int[] {0, 1, 2, 3};
+        } else if (menu instanceof GrindstoneMenu && menu.slots.size() > 2) {
+            idx = new int[] {0, 1, 2};
+        } else {
+            return null;
+        }
+        Slot result = menu.slots.get(idx[idx.length - 1]);
         if (result.hasItem()) {
-            return;
+            return null;
         }
-        boolean anyInput = false;
-        for (int i = 0; i < slotIdx.length - 1; i++) {
-            anyInput |= menu.slots.get(slotIdx[i]).hasItem();
+        for (int i = 0; i < idx.length - 1; i++) {
+            if (menu.slots.get(idx[i]).hasItem()) {
+                return result;
+            }
         }
-        if (!anyInput) {
-            return;
-        }
-        int x = leftPos + result.x - 3;
-        int y = topPos + result.y - 3;
-        g.fill(x, y, x + 22, y + 22, BLOCKED_RED);
+        return null;
     }
 
     private static void arrowBetween(GuiGraphicsExtractor g, int leftPos, int topPos, int fromX, Slot result) {

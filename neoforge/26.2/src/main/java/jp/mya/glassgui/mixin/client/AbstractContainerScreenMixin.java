@@ -140,13 +140,15 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 
         // Slot groups as recessed plates, same reach as the 22px highlight (3px around the 16px items).
         final int grow = 3;
+        Slot blocked = jp.mya.glassgui.client.ProgressMarks.blockedResultSlot(this.menu);
         for (int[] group : groups) {
             int gw = group[2] - group[0];
             int gh = group[3] - group[1];
+            boolean red = blocked != null && group[0] == blocked.x && group[1] == blocked.y;
             ReGlassApi.create(context)
                     .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, gw - 2 + grow * 2, gh - 2 + grow * 2)
                     .cornerRadius(0f)
-                    .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                    .style(WidgetStyle.create().well().wellRed(red ? 0.42f : 0f).layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                     .screenSpace()
                     .render();
         }

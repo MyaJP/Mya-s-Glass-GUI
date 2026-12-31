@@ -5,6 +5,7 @@ import jp.mya.glassgui.client.runtime.ReGlassAnim;
 public class WidgetStyle {
 
     private boolean well;
+    private float wellRed;
     private boolean hasTint;
     private int tintColor;
     private float tintAlpha;
@@ -65,6 +66,9 @@ public class WidgetStyle {
     public WidgetStyle smoothing(float factor) { this.hasSmoothing = true; this.smoothingFactor = factor; return this; }
     public WidgetStyle well() { this.well = true; return this; }
     public boolean isWell() { return well; }
+    /** Red wash (0..1) over a slot well, e.g. a result slot whose recipe can't be made. */
+    public WidgetStyle wellRed(float amount) { this.wellRed = amount; return this; }
+    public float getWellRed() { return wellRed; }
     public WidgetStyle layer(int v) { this.hasLayer = true; this.layer = v; return this; }
     public WidgetStyle fadeKey(long key) { this.hasFadeKey = true; this.fadeKey = key; return this; }
     /** Blur radius in real pixels, not scaled by the GUI scale (1 = practically no blur). */

@@ -216,6 +216,12 @@ void main() {
         return;
     }
 
+    // What this pixel already shows from lower glass, so that a hover lens bends that instead of the bare world.
+    int underBlur = -1;
+    vec4 underTint = vec4(0.0);
+    float underDark = 0.0;
+    float underRed = 0.0;
+
     for (int l = 0; l < 16; l++) {
         float fl = float(l);
         vec4 layerRange = LayerRanges[l];
@@ -280,6 +286,8 @@ void main() {
                     currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
                     // Result slot whose recipe can't be made: red wash, same rounded shape.
                     currentColor = mix(currentColor, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
+                    underDark = 1.0 - (1.0 - underDark) * (1.0 - 0.34 * cov);
+                    underRed = max(underRed, Smoothings[idx].w * cov);
                 }
                 continue;
             }
@@ -313,6 +321,9 @@ void main() {
             float hoverK = extra.y;
             float focusK = extra.z;
             int blurIndex = int(extra.x + 0.5);
+            // Lenses (hover highlight, slider knob) have a small negative smoothing.
+            bool overPanel = Smoothings[idx].x < 0.0 && underBlur >= 0;
+            if (overPanel) blurIndex = underBlur;
 
             vec2 normal = f.normal;
             float nlen = length(normal);
@@ -350,36 +361,30 @@ void main() {
                 dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, GLASS_SATURATION), 0.0, 1.0);
             }
 
+            if (overPanel) {
+                // Rebuild the panel at the bent position, then lift it a little so the highlight reads.
+                dispPixel.rgb = mix(dispPixel.rgb, underTint.rgb, underTint.a * 0.8);
+                dispPixel.rgb *= 1.0 - underDark;
+                dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0, 0.18, 0.18), underRed);
+                dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0), 0.10);
+            }
+
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            // Edge highlight: a thin, crisp specular rim instead of a wide milky ring (closer to Apple's Liquid Glass).
-            const float RIM_THIN = 2.5;      // >1 makes the rim thinner
-            const float RIM_FRES_MIX = 0.10; // was 0.7
-            const float RIM_GLARE_MIX = 0.07; // was 0.25
-            float fresnelFactor = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(refFresRange, 1e-6), 2.0) + refFresHard, 5.0), 0.0, 1.0);
-            vec3 fresTint = mix(vec3(1.0), tint.rgb, tint.a * 0.5);
-            outColor = mix(outColor, vec4(fresTint, 1.0), fresnelFactor * refFresFac * RIM_FRES_MIX * nlen);
-
-            float glareGeo = clamp(pow(1.0 + merged * inSize.y / 1500.0 * RIM_THIN * pow(500.0 / max(glareRange, 1e-6), 2.0) + glareHard, 5.0), 0.0, 1.0);
-            vec3 glareMix = mix(blurred.rgb, tint.rgb, tint.a * 0.5);
-            outColor.rgb = mix(outColor.rgb, glareMix, RIM_GLARE_MIX * glareGeo * nlen);
-
-            // Directional edge, as on the real thing: horizontal edges (top/bottom) catch light and turn white,
-            // vertical edges (left/right) fall dark. The top edge is brighter than the bottom one.
+            // Edge light as on Apple's glass: a hairline just inside the edge, lit from the top left, with a
+            // second glint on the opposite corner. The sides stay faint and the line takes a little of the
+            // colour next to it.
             {
-                float px = max(inSize.y / 1080.0, 0.25);
+                float px = max(inSize.y / 1080.0, 0.75);
                 float d = nmerged / px;
-                float hz = clamp(abs(normal.y), 0.0, 1.0);
-                float vt = clamp(abs(normal.x), 0.0, 1.0);
-                float topBias = (normal.y > 0.0) ? 1.0 : 0.6;
-                // Black rim is the outermost ~1px; the white highlight starts just inside it.
-                float blackBand = 1.0 - smoothstep(0.9, 1.4, d);
-                float whiteIn = smoothstep(0.9, 1.4, d);
-                float thin = whiteIn * (1.0 - smoothstep(1.9, 2.4, d)); // crisp ~1px white band
-                float thin2 = smoothstep(1.9, 2.4, d) * (1.0 - smoothstep(2.9, 3.4, d)); // second 1px white band, right inside the first
-                float lightAmt = clamp(hz * hz * ((normal.y > 0.0) ? 0.60 : 0.48) * (thin + thin2 / 3.0), 0.0, 0.9); // top 60%/20%, bottom 48%/16%
-                outColor.rgb = mix(outColor.rgb, vec3(1.0), lightAmt);
-                outColor.rgb *= 1.0 - 0.35 * vt * vt * blackBand; // soft dark 1px on the vertical edges (was almost pure black)
+                float line = smoothstep(0.0, 0.8, d) * (1.0 - smoothstep(1.4, 2.8, d));
+                float facing = dot(normal, normalize(vec2(-0.55, 0.83))); // y points up here
+                float glint = pow(max(facing, 0.0), 3.0) + 0.7 * pow(max(-facing, 0.0), 3.0);
+                vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
+                vec3 rimColor = mix(vec3(1.0), near / max(max(max(near.r, near.g), near.b), 0.001), 0.3);
+                float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.14 + 0.66 * glint) * strength, 0.0, 0.85));
+                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * glint * strength * exp(-max(d - 2.0, 0.0) / 5.0));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {
@@ -402,6 +407,12 @@ void main() {
             outColor.rgb = mix(outColor.rgb, vec3(1.0, 0.18, 0.18), Smoothings[idx].w);
 
             float aa = smoothstep(0.001, -0.001, merged);
+            if (Smoothings[idx].x >= 0.0 && aa > 0.5) {
+                underBlur = blurIndex;
+                underTint = tint;
+                underDark = 0.0;
+                underRed = Smoothings[idx].w;
+            }
             currentColor = mix(currentColor, outColor.rgb, aa);
         }
     }

@@ -121,6 +121,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         if (!cfg.features.enableRedesign || !cfg.features.containers) {
             return;
         }
+        jp.mya.glassgui.client.PlateFrame.top = 0;
+        jp.mya.glassgui.client.PlateFrame.bottom = 0;
         List<int[]> groups = mya_glass_gui$getSlotGroups();
         final int grow = 3; // same reach as the 22px highlight (3px around the 16px items)
         Slot blocked = jp.mya.glassgui.client.ProgressMarks.blockedResultSlot(this.menu);
@@ -155,6 +157,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             maxX = Math.max(maxX, g[2] + 5);
             maxY = Math.max(maxY, g[3] + 5);
         }
+        jp.mya.glassgui.client.PlateFrame.top = this.topPos + minY;
+        jp.mya.glassgui.client.PlateFrame.bottom = this.topPos + maxY;
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + minX, this.topPos + minY, maxX - minX, maxY - minY)
                 .cornerRadius(6f)

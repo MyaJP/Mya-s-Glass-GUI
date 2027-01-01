@@ -35,8 +35,17 @@ public abstract class RecipeBookComponentMixin {
         int x = this.getXOrigin();
         int y = this.getYOrigin();
         // Centred on the recipe content (x+73.5) and 4px clear of the container so the two black rims do not merge.
+        // Same top and bottom as the container plate beside it.
+        int top = y;
+        int height = 166;
+        int plateTop = jp.mya.glassgui.client.PlateFrame.top;
+        int plateBottom = jp.mya.glassgui.client.PlateFrame.bottom;
+        if (plateBottom > plateTop && Math.abs(plateTop - y) < 20 && Math.abs(plateBottom - (y + 166)) < 20) {
+            top = plateTop;
+            height = plateBottom - plateTop;
+        }
         ReGlassApi.create(context)
-                .dimensions(x + 3, y, 140, 166)
+                .dimensions(x + 3, top, 140, height)
                 .cornerRadius(6)
                 .style(WidgetStyle.create().layer(1))
                 .screenSpace()

@@ -1,5 +1,7 @@
 package jp.mya.glassgui.client;
 
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import java.util.Arrays;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,6 +35,16 @@ public class ReGlassClient {
         minecraftClient = Minecraft.getInstance();
 
         ReGlassSettingsIO.loadIntoMemory();
+
+        // With the screen darkening off, the crosshair would show through an open menu like a stray "+".
+        NeoForge.EVENT_BUS.addListener((RenderGuiLayerEvent.Pre event) -> {
+            var screen = Minecraft.getInstance().gui.screen();
+            if (ReGlassConfig.INSTANCE.features.enableRedesign
+                    && screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen)
+                    && VanillaGuiLayers.CROSSHAIR.equals(event.getName())) {
+                event.setCanceled(true);
+            }
+        });
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post tickEvent) -> {
             Minecraft client = Minecraft.getInstance();

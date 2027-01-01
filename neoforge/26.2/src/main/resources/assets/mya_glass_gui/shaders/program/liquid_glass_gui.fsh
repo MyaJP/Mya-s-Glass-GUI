@@ -386,10 +386,11 @@ void main() {
                 float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
                 float contour = 1.0 - smoothstep(0.8, 1.8, d);
                 outColor.rgb *= 1.0 - contour * (0.16 + 0.30 * normal.x * normal.x) * min(strength, 1.0);
-                float line = smoothstep(0.8, 1.8, d) * (1.0 - smoothstep(2.6, 3.8, d));
+                // Brightest at the very edge, then fading inwards: a soft reflection, not a drawn stroke.
+                float line = smoothstep(0.8, 1.8, d) * exp(-max(d - 1.8, 0.0) / 1.7);
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
                 vec3 rimColor = mix(vec3(1.0), near / max(max(max(near.r, near.g), near.b), 0.001), 0.3);
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.06 + 0.70 * facing) * strength, 0.0, 0.85));
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.05 + 0.52 * facing) * strength, 0.0, 0.85));
                 outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * facing * strength * exp(-max(d - 2.5, 0.0) / 5.0));
             }
 

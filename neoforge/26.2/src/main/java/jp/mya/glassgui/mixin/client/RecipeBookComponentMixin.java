@@ -46,7 +46,7 @@ public abstract class RecipeBookComponentMixin {
         }
         ReGlassApi.create(context)
                 .dimensions(x + 3, top, 140, height)
-                .cornerRadius(6)
+                .cornerRadius(14)
                 .style(WidgetStyle.create().layer(1))
                 .screenSpace()
                 .render();

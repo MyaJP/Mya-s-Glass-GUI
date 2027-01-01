@@ -161,7 +161,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         jp.mya.glassgui.client.PlateFrame.bottom = this.topPos + maxY;
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + minX, this.topPos + minY, maxX - minX, maxY - minY)
-                .cornerRadius(6f)
+                // Concentric with the slot wells: their radius (6) plus the gap to the edge.
+                .cornerRadius(14f)
                 .style(WidgetStyle.create().layer(1))
                 .screenSpace()
                 .render();

@@ -39,6 +39,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
 
         this.searchBox.setY(this.topPos + 4);
+        if (GuiPattern.accent()) {
+            this.searchBox.setTextColor(GuiPattern.INK);
+        }
     }
 
     @Inject(method = "selectTab", at = @At("TAIL"))
@@ -113,7 +116,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
 
         if (selectedTab.showTitle()) {
-            context.text(this.font, selectedTab.getDisplayName(), 8, 4, 0xFFFFFFFF, true);
+            context.text(this.font, selectedTab.getDisplayName(), 8, 4, GuiPattern.labelColor(), GuiPattern.labelShadow());
         }
         ci.cancel();
     }

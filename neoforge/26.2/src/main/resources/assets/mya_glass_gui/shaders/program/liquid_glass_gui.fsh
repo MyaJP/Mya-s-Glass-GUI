@@ -115,7 +115,7 @@ vec4 sampleBlur(int idx, vec2 uv) {
 }
 
 // Composites one flat surface over "under" at framebuffer position q.
-// Smoothings.y: 1 = dark well, 2 = matte panel, 3 = light well; .z = 18 GUI px; .w = red wash.
+// Smoothings.y: 1 = dark well, 2 = white matte panel, 3 = well on that panel; .z = 18 GUI px; .w = red wash.
 vec3 applyFlat(int idx, vec2 q, vec2 inSize, vec3 under) {
     float kind = Smoothings[idx].y;
     vec4 wr = Rects[idx];
@@ -129,15 +129,15 @@ vec3 applyFlat(int idx, vec2 q, vec2 inSize, vec3 under) {
     float cov = clamp(0.5 - d, 0.0, 1.0);
     if (cov <= 0.0) return under;
     if (matte) {
-        // Frosted and dark, so that white text stays readable over sky or snow.
+        // Frosted white; the text on it is dark.
         vec3 frost = sampleBlur(int(Extra0[idx].x + 0.5), q / inSize).rgb;
-        frost = mix(frost, vec3(0.11, 0.11, 0.12), 0.62);
+        frost = mix(frost, vec3(0.95, 0.95, 0.97), 0.80);
         float hair = 1.0 - clamp(abs(d + 0.35 * u) / (0.35 * u) - 0.4, 0.0, 1.0);
-        frost = mix(frost, vec3(1.0), 0.14 * hair);
+        frost = mix(frost, vec3(0.0), 0.12 * hair);
         return mix(under, frost, cov);
     }
     if (kind > 2.5) {
-        under = mix(under, vec3(1.0), 0.085 * cov);
+        under = mix(under, vec3(0.0), 0.13 * cov);
     } else {
         under = mix(under, vec3(0.0), 0.34 * cov);
     }
@@ -162,6 +162,19 @@ vec3 underGlass(int blurIndex, vec2 uvq, vec2 inSize) {
         seen = applyFlat(i, q, inSize, seen);
     }
     return seen;
+}
+
+// True where a Pattern 3 panel (or matte tab) covers the framebuffer position q.
+bool onMatte(vec2 q) {
+    int n = int(Count + 0.5);
+    for (int i = 0; i < MAX_WIDGETS; i++) {
+        if (i >= n) break;
+        float kind = Smoothings[i].y;
+        if (kind < 1.5 || kind > 2.5) continue;
+        vec2 rel = q - Rects[i].xy;
+        if (rel.x >= 0.0 && rel.y >= 0.0 && rel.x <= Rects[i].z && rel.y <= Rects[i].w) return true;
+    }
+    return false;
 }
 
 SDFResult fieldWidgets(vec2 p, vec2 inSize, vec2 fragCoord, float layer) {
@@ -430,6 +443,13 @@ void main() {
                         + strength * focusK * (0.065 * glow + 0.12 * rim * specular);
                 vec3 lightTint = mix(vec3(1.0), tint.rgb, tint.a * 0.15);
                 outColor.rgb = mix(outColor.rgb, lightTint, clamp(illumination, 0.0, 0.16));
+            }
+
+            // Glass lying on a white panel needs a shaded edge, or it disappears into the white.
+            if (onMatte(Rects[idx].xy + 0.5 * Rects[idx].zw)) {
+                float inward = nmerged / max(inSize.y / 1080.0, 0.25);
+                float edge = 1.0 - smoothstep(1.0, 6.0, inward);
+                outColor.rgb *= 0.96 - 0.26 * edge;
             }
 
             // Glass plate of a result slot whose recipe can't be made (Pattern 1).

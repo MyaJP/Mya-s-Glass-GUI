@@ -145,7 +145,7 @@ public abstract class DrawContextMixin {
     private static int mya_glass_gui$cookingColor(char c, boolean lit) {
         int a = lit ? 0xA6000000 : 0x55000000;
         return switch (c) {
-            case 'W', 'w' -> (lit ? 0xA6000000 : 0x55000000) | 0xFFFFFF;
+            case 'W', 'w' -> (lit ? 0xA6000000 : 0x55000000) | (GuiPattern.accent() ? 0x000000 : 0xFFFFFF);
             case 'd' -> lit ? 0x70000000 : 0x38000000;
             case 'o' -> a | 0xFFB600;
             case 'y' -> a | 0xFFFF1F;

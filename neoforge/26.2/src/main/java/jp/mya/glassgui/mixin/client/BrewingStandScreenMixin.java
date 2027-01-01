@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
@@ -37,10 +38,10 @@ public abstract class BrewingStandScreenMixin extends AbstractContainerScreen<Br
 
     @Unique
     private void mya_glass_gui$progressRail(GuiGraphicsExtractor context, int x, int y, int width, float progress) {
-        context.fill(x, y, x + width, y + 2, 0x66000000);
+        context.fill(x, y, x + width, y + 2, GuiPattern.accent() ? 0x30000000 : 0x66000000);
         int filled = Mth.clamp(Math.round(width * progress), 0, width);
         if (filled > 0) {
-            context.fill(x, y, x + filled, y + 2, 0xCCFFFFFF);
+            context.fill(x, y, x + filled, y + 2, GuiPattern.accent() ? 0xCC000000 : 0xCCFFFFFF);
         }
     }
 }

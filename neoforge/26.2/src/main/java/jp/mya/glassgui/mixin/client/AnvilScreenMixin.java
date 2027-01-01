@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -26,6 +27,9 @@ public abstract class AnvilScreenMixin {
 
         this.name.setX(this.name.getX() - 54);
         this.name.setWidth(160);
+        if (GuiPattern.accent()) {
+            this.name.setTextColor(GuiPattern.INK);
+        }
     }
 
     @Redirect(

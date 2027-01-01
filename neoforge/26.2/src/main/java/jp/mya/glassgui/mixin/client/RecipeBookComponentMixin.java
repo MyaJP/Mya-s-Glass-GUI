@@ -70,6 +70,9 @@ public abstract class RecipeBookComponentMixin {
                 if (o instanceof EditBox box) {
                     box.setX(xo + 17);
                     box.setWidth(82);
+                    if (GuiPattern.accent()) {
+                        box.setTextColor(GuiPattern.INK);
+                    }
                 } else if (o instanceof AbstractWidget w && w.getX() == xo + 110) {
                     w.setX(xo + 103);
                 }

@@ -118,7 +118,7 @@ public abstract class BeaconScreenMixin extends AbstractContainerScreen<BeaconMe
             return;
         }
 
-        context.text(font, text, centerX - font.width(text) / 2, y - 2, 0xFFFFFFFF, true);
+        context.text(font, text, centerX - font.width(text) / 2, y - 2, GuiPattern.labelColor(), GuiPattern.labelShadow());
     }
 
     private void mya_glass_gui$panel(GuiGraphicsExtractor context, int x, int y, int width, int height, float alpha) {

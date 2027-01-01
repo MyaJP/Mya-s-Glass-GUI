@@ -8,7 +8,18 @@ public final class GuiPattern {
     /** Corner radius of a Pattern 3 panel: concentric with the 6px wells inside its 5px padding. */
     public static final float ACCENT_PANEL_RADIUS = 11f;
 
+    /** Dark text and marks for Pattern 3's white panels. */
+    public static final int INK = 0xFF1C1C1E;
+
     private GuiPattern() {
+    }
+
+    public static int labelColor() {
+        return accent() ? INK : 0xFFFFFFFF;
+    }
+
+    public static boolean labelShadow() {
+        return !accent();
     }
 
     public static int current() {

@@ -179,7 +179,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
 
         if (!mya_glass_gui$isPlayerInventory()) {
-            context.text(this.font, this.title, mya_glass_gui$labelX(this.titleLabelX), mya_glass_gui$labelY(this.titleLabelY), 0xFFFFFFFF, true);
+            context.text(this.font, this.title, mya_glass_gui$labelX(this.titleLabelX), mya_glass_gui$labelY(this.titleLabelY), GuiPattern.labelColor(), GuiPattern.labelShadow());
         }
         ci.cancel();
     }

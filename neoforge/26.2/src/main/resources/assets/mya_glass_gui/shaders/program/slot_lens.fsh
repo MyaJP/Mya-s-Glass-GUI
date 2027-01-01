@@ -134,7 +134,10 @@ void main() {
     // Reflection off the edge, same surface and lights as the rest of the glass.
     float light = 0.0;
     for (int k = 0; k < 4; k++) light += min(edgeReflection(max(d + (float(k) + 0.5) * 0.25 - 0.5, 0.02) / (0.4 * px), n, 1.5), 0.92);
-    col = mix(col, vec3(1.0), clamp(0.3 * a * light, 0.0, 0.92));
+    // Less edge light on brighter glass, by the same rule as the rest of the glass.
+    float body = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    float adapt = pow(max(1.0 - body, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
+    col = min(col + clamp(0.3 * a * light, 0.0, 0.92) * (1.0 - 60.0 / 255.0) * adapt, 1.0);
     // On bright scenery a thin grey edge on the sides, as around the iOS lens in light mode.
     float contour = 1.0 - smoothstep(0.8, 2.0, dd);
     col = mix(col, vec3(0.25), 0.30 * a * contour * (1.0 - n.y * n.y) * smoothstep(0.15, 0.6, around));

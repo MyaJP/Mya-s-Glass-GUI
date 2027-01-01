@@ -443,7 +443,12 @@ void main() {
                 float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
                 vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
                 vec3 lightColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                outColor.rgb = mix(outColor.rgb, lightColor, clamp(0.3 * light * strength, 0.0, 0.92));
+                // iOS adds less edge light the brighter the glass under it is: (1 - luma)^0.3, added on top (50/255 on
+                // black, about 27/255 near white, as measured on iOS devices). The level was fitted on a 60/255 body.
+                float body = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                float adapt = pow(max(1.0 - body, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
+                float amount = clamp(0.3 * light * strength, 0.0, 0.92) * (1.0 - 60.0 / 255.0) * adapt;
+                outColor.rgb = min(outColor.rgb + lightColor * amount, 1.0);
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

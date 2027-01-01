@@ -107,6 +107,17 @@ SDFResult opHardSubtract(SDFResult a, SDFResult b) {
     return SDFResult(d, -b.normal, a.aspect, a.index);
 }
 
+// Opacity of the white veil. It follows what is behind: thinner overall and nearly gone over dark scenery, so the
+// glass stays clear there instead of turning into a grey card. Coloured tints are left alone.
+float veilFor(vec4 tint, vec3 behindRgb) {
+    float veil = tint.a * 0.8;
+    if (min(tint.r, min(tint.g, tint.b)) > 0.99) {
+        float behind = dot(behindRgb, vec3(0.2126, 0.7152, 0.0722));
+        veil *= mix(0.2, 0.65, smoothstep(0.02, 0.5, behind));
+    }
+    return veil;
+}
+
 float wellSdf(vec2 p, vec2 halfSize, float r) {
     return sdgBox(p, halfSize, vec4(r)).x;
 }
@@ -289,6 +300,9 @@ void main() {
                 if (cov > 0.0) {
                     // One flat, darker tone (no edge shading).
                     currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
+                    // Over dark scenery darkening shows nothing, so a faint lift keeps the slots readable.
+                    float wellLum = dot(currentColor, vec3(0.2126, 0.7152, 0.0722));
+                    currentColor = mix(currentColor, vec3(1.0), 0.045 * cov * (1.0 - smoothstep(0.02, 0.2, wellLum)));
                     // Result slot whose recipe can't be made: red wash, same rounded shape.
                     currentColor = mix(currentColor, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
                     underDark = 1.0 - (1.0 - underDark) * (1.0 - 0.34 * cov);
@@ -340,17 +354,17 @@ void main() {
             // Small shapes scale it down; anything larger keeps the size of the 48 pt one.
             float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
             float lensR = min(0.5 * min(wrc.z, wrc.w), 24.0 * u) * clamp(refThickness / 13.15, 0.25, 1.4);
-            float t = clamp(1.0 - nmerged / max(0.53 * lensR, 0.001), 0.0, 1.0);
+            float t = clamp(1.0 - nmerged / max(mix(0.53, 0.28, large) * lensR, 0.001), 0.0, 1.0);
             float bend = 0.71 * lensR * t * t * sqrt(t);
             float strength = clamp((refFactor - 1.0) / 0.4, 0.0, 1.2); // 1.0 at the default setting
 
-            vec2 refrOffset = -normal * bend * strength / inSize;
+            vec2 refrOffset = -normal * bend * strength * mix(1.0, 0.6, large) / inSize;
             vec4 blurred = sampleBlur(blurIndex, uvPix + refrOffset);
 
             vec4 dispPixel;
             {
                 // Less colour splitting on the big plate, so lettering behind it does not turn into stripes.
-                float split = mix(0.025, 0.012, large) * clamp(refDisp / 7.0, 0.0, 2.0);
+                float split = mix(0.10, 0.03, large) * clamp(refDisp / 7.0, 0.0, 2.0);
                 dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 + split)).r;
                 dispPixel.g = blurred.g;
                 dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - split)).b;
@@ -368,13 +382,13 @@ void main() {
 
             if (overPanel) {
                 // Rebuild the panel at the bent position, then lift it a little so the highlight reads.
-                dispPixel.rgb = mix(dispPixel.rgb, underTint.rgb, underTint.a * 0.8);
+                dispPixel.rgb = mix(dispPixel.rgb, underTint.rgb, veilFor(underTint, dispPixel.rgb));
                 dispPixel.rgb *= 1.0 - underDark;
                 dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0, 0.18, 0.18), underRed);
                 dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0), 0.10);
             }
 
-            vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
+            vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), veilFor(tint, dispPixel.rgb));
 
             // Rim as measured on iOS: a thin dark contour, strongest on the sides, and just inside it a bright
             // hairline along the top and (a little weaker) the bottom, which takes some of the colour next to it.
@@ -385,18 +399,17 @@ void main() {
                 float facing = up > 0.0 ? up * up : 0.7 * up * up;
                 float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
                 float contour = 1.0 - smoothstep(0.8, 1.8, d);
-                outColor.rgb *= 1.0 - contour * (0.16 + 0.30 * normal.x * normal.x) * min(strength, 1.0);
+                outColor.rgb *= 1.0 - contour * (0.04 + 0.18 * normal.x * normal.x) * min(strength, 1.0);
                 // Brightest at the very edge, then fading inwards: a soft reflection, not a drawn stroke.
-                float line = smoothstep(0.8, 1.8, d) * exp(-max(d - 1.8, 0.0) / 1.7);
+                float line = smoothstep(0.5, 1.1, d) * (1.0 - smoothstep(2.0, 2.9, d));
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
                 // The rim is a reflection, so it is only as bright as what is around it: faint in the dark. The
                 // colour is taken over only where there is enough light for it to mean something.
                 float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
-                float lit = mix(0.28, 1.0, smoothstep(0.03, 0.55, around));
+                float lit = mix(0.45, 1.0, smoothstep(0.03, 0.55, around));
                 vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
                 vec3 rimColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.05 + 0.52 * facing) * strength * lit, 0.0, 0.85));
-                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * facing * strength * lit * lit * exp(-max(d - 2.5, 0.0) / 5.0));
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.10 + 0.62 * facing) * strength * lit, 0.0, 0.85));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

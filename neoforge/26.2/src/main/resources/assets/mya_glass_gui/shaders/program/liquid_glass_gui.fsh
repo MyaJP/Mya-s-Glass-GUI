@@ -319,29 +319,33 @@ void main() {
             if (nlen > 1e-6) normal /= nlen;
 
             float nmerged = -merged * inSize.y;
-            float xR = 1.0 - nmerged / max(refThickness, 1e-6);
-            float thetaI = asin(pow(clamp(xR, 0.0, 1.0), 2.0));
-            float thetaT = asin((1.0 / max(refFactor, 1e-6)) * sin(thetaI));
-            float edgeFactor = -tan(thetaT - thetaI);
-            if (nmerged >= refThickness) edgeFactor = 0.0;
+            // Lens profile fitted to SwiftUI "Clear" glass, adapted from bilalgursen/liquid-glass (MIT)
+            // through yoima-jp/mc-liquid-glass (MIT). See THIRD_PARTY_NOTICES.md.
+            // The fold reaches 14 GUI units (less on small shapes); the settings scale its width and strength.
+            float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
+            float halfSpan = min(14.0 * u * clamp(refThickness / 13.15, 0.25, 2.0), 0.5 * min(wrc.z, wrc.w));
+            float t = clamp(1.0 - nmerged / max(0.725 * halfSpan, 0.001), 0.0, 1.0);
+            float t2 = t * t;
+            float t4 = t2 * t2;
+            float bend = halfSpan * t2 * (1.004 + 0.227 * t2 + 0.485 * t4 * t4);
+            float strength = clamp((refFactor - 1.0) / 0.4, 0.0, 1.2); // 1.0 at the default setting
 
-            vec2 refrOffset = -normal * edgeFactor * 0.08 * mix(1.0, 0.55, large) * vec2(inSize.y / inSize.x, 1.0);
+            vec2 refrOffset = -normal * bend * strength / inSize;
             vec4 blurred = sampleBlur(blurIndex, uvPix + refrOffset);
 
             vec4 dispPixel;
             {
-                const float NR = 0.985;
-                const float NG = 1.000;
-                const float NB = 1.015;
-                dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NR - 1.0) * refDisp)).r;
-                dispPixel.g = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NG - 1.0) * refDisp)).g;
-                dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NB - 1.0) * refDisp)).b;
+                // Less colour splitting on the big plate, so lettering behind it does not turn into stripes.
+                float split = mix(0.042, 0.012, large) * clamp(refDisp / 7.0, 0.0, 2.0);
+                dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 + split)).r;
+                dispPixel.g = blurred.g;
+                dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - split)).b;
                 dispPixel.a = 1.0;
             }
 
             // Saturation lift after blur (Apple-like glass makes what is behind it richer; reproductions use x1.3-1.6).
             {
-                const float GLASS_SATURATION = 1.35;
+                const float GLASS_SATURATION = 1.5;
                 float lum = dot(dispPixel.rgb, vec3(0.2126, 0.7152, 0.0722));
                 dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, GLASS_SATURATION), 0.0, 1.0);
             }

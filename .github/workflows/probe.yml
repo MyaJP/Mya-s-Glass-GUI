@@ -1,0 +1,36 @@
+name: Probe
+
+on:
+  push:
+    branches: [probe-lens]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - run: echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build (to get the patched game jar)
+        working-directory: neoforge
+        run: |
+          chmod +x gradlew
+          ./gradlew -p 26.2 build -q
+      - name: Print the container screen's extract methods
+        run: |
+          J=$(ls neoforge/26.2/build/moddev/artifacts/minecraft-patched-*.jar | grep -v sources | head -1)
+          echo "using $J"
+          javap -p -c -classpath "$J" net.minecraft.client.gui.screens.inventory.AbstractContainerScreen > acs.txt
+          echo "=== methods ==="; grep -nE "^  [a-zA-Z].*\(" acs.txt
+          echo "=== bodies ==="
+          awk '/^  [a-zA-Z].*extract(RenderState|Contents|Background|Slots|Slot)\(/{p=1} p&&/^$/{p=0} p' acs.txt | grep -E "^  [a-zA-Z]|invoke"
+          for c in InventoryScreen CraftingScreen ContainerScreen CreativeModeInventoryScreen AbstractRecipeBookScreen; do
+            echo "=== $c ==="
+            javap -p -classpath "$J" net.minecraft.client.gui.screens.inventory.$c | grep -E "extract" || true
+          done

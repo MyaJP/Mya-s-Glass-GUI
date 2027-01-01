@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +12,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import jp.mya.glassgui.client.GuiPattern;
 import jp.mya.glassgui.client.runtime.PlatformInput;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
@@ -111,6 +113,22 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
         }
         boolean hovered = active && (isHovered() || isFocused());
         boolean tradeRow = ReGlassConfig.INSTANCE.features.containers && width >= 80 && width <= 100 && height == 20;
+        // Pattern 2: the villager's trade rows are flat wells like the slots (no glass on the glass plate);
+        // glass appears only on the row under the cursor or the selected one.
+        if (tradeRow && !GuiPattern.plates() && ((Object) this).getClass().getEnclosingClass() == MerchantScreen.class) {
+            ReGlassApi.create(context).dimensions(getX(), getY() + 1, width, height - 2)
+                    .cornerRadius(6)
+                    .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                    .render();
+            if (hovered) {
+                ReGlassApi.create(context).dimensions(getX(), getY() + 1, width, height - 2)
+                        .cornerRadius(6)
+                        .style(WidgetStyle.lens().layer(3))
+                        .render();
+            }
+            ci.cancel();
+            return;
+        }
         ReGlassApi.create(context).fromWidget(this).text(null)
                 .position(getX(), getY() + (tradeRow ? 1 : 0))
                 .size(width, height - (tradeRow ? 2 : 0))

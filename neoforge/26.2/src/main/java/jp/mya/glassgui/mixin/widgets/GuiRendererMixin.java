@@ -61,18 +61,9 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
     @Unique
     private int mya_glass_gui$lensDraw = -1;
 
-    /** Index of the first draw of the slot contents, or -1: what is below it is the lens's backdrop layer. */
-    @Unique
-    private int mya_glass_gui$backdropDraw = -1;
-
     @Inject(method = "prepare", at = @At("HEAD"))
     private void mya_glass_gui$watchForLens(CallbackInfo ci) {
         this.mya_glass_gui$lensDraw = -1;
-        this.mya_glass_gui$backdropDraw = -1;
-        SlotLensPass.backdropBoundary = () -> {
-            this.mya_glass_gui$backdropDraw = this.draws.size();
-            this.previousPipeline = null;
-        };
         SlotLensPass.boundary = () -> {
             this.mya_glass_gui$lensDraw = this.draws.size();
             this.previousPipeline = null; // later elements must not join a draw below the lens
@@ -84,13 +75,6 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
     private void mya_glass_gui$drawLensBetween(GuiRenderer self, Supplier<String> name, RenderTarget target, GpuBufferSlice transforms,
                                                int start, int end, Operation<Void> original) {
         int drawn = start;
-        int backdrop = this.mya_glass_gui$backdropDraw;
-        if (mya_glass_gui$inRange(backdrop, drawn, end)) {
-            this.mya_glass_gui$backdropDraw = -1;
-            if (backdrop > drawn) original.call(self, name, target, transforms, drawn, backdrop);
-            SlotLensPass.captureBackdrop();
-            drawn = backdrop;
-        }
         int lens = this.mya_glass_gui$lensDraw;
         if (mya_glass_gui$inRange(lens, drawn, end)) {
             this.mya_glass_gui$lensDraw = -1;

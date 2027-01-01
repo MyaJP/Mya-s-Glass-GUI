@@ -1,10 +1,8 @@
 #version 150
-// The slot highlight as the lifted lens of an iOS segmented control while it is being operated.
-// Two layers, as in UIKit: what lies behind is pulled outward into the rim by a wide, gentle bend, and what is on it
-// (items, counts) is magnified a little and folded back inward in a narrow band at the rim. Red and blue split there.
-// Runs after the items are drawn.
+// The slot highlight as the lifted lens of an iOS tab bar while it is being dragged.
+// Everything under it (items, counts, slot edges) is read from further in, so it flares outward into a narrow band at
+// the rim, where red and blue split. Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
-uniform sampler2D Sampler1; // copy taken before the slot contents were drawn
 
 layout(std140) uniform SamplerInfo {
     vec2 OutSize;
@@ -18,12 +16,11 @@ layout(std140) uniform LensInfo {
 
 out vec4 fragColor;
 
-// The iOS lens, in points of a lens 61 pt tall (liquid_glass_widgets, read from iOS 27 UIKit).
-const float LENS_HALF_PT = 30.5;
-const float BACK_DISP = 9.0;
-const float BACK_BEVEL = 36.0;
-const float FRONT_DISP = 17.5;
-const float FRONT_BEVEL = 11.2;
+// The iOS tab bar lens, in points of a lens 73.6 pt tall (content warp as in liquid_glass_widgets, read from UIKit;
+// direction and reach checked against device screenshots).
+const float LENS_HALF_PT = 36.8;
+const float WARP_DISP = 17.5;
+const float WARP_BEVEL = 11.2;
 const float SPLIT = 1.7;
 const float SPLIT_BAND = 8.8;
 const float OVALIZATION = 0.5;
@@ -47,17 +44,6 @@ vec2 rimNormal(vec2 p) {
 float profile(float depth, float bevel) {
     float t = clamp(1.0 - depth / max(bevel, 1e-3), 0.0, 1.0);
     return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
-}
-
-// Backdrop read at `back` with the contents read at `front` laid over it.
-vec3 layered(vec2 back, vec2 front, float reveal) {
-    // The backdrop is only captured as far as the lens reaches; beyond that its edge repeats.
-    vec3 under = texture(Sampler1, clamp(back, Rect.xy - Rect.zw, Rect.xy + Rect.zw) / InSize).rgb;
-    vec3 top = texture(Sampler0, front / InSize).rgb;
-    vec3 diff = abs(top - texture(Sampler1, front / InSize).rgb);
-    float cover = smoothstep(0.004, 0.03, max(diff.r, max(diff.g, diff.b)));
-    cover *= clamp(0.5 - lensSd(front - Rect.xy), 0.0, 1.0);
-    return mix(under, top, cover * reveal);
 }
 
 // ---- Edge light, the same as the rest of the glass (see liquid_glass_gui.fsh) --------------------------------------
@@ -108,10 +94,8 @@ void main() {
     float len = length(ellipse);
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
 
-    // Behind: pulled from further out. On top: magnified, then read from further in, so the rim mirrors it.
-    vec2 back = coord + bent * BACK_DISP * k * a * profile(depth, BACK_BEVEL * k);
-    vec2 front = Rect.xy + p / mix(1.0, Shape.w, a) - bent * FRONT_DISP * k * a * profile(depth, FRONT_BEVEL * k);
-    float reveal = mix(1.0, smoothstep(0.65 * k, 2.0 * k, depth), a);
+    // Magnified, then read from further in: what reaches the rim is stretched out to it.
+    vec2 src = Rect.xy + p / mix(1.0, Shape.w, a) - bent * WARP_DISP * k * a * profile(depth, WARP_BEVEL * k);
 
     vec3 col;
     float split = SPLIT * k * a * clamp(1.0 - depth / (SPLIT_BAND * k), 0.0, 1.0);
@@ -125,13 +109,12 @@ void main() {
         for (int i = 0; i < 5; i++) {
             float st = float(i) * 0.5 - 1.0;
             vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
-            vec2 off = dir * split * 0.85 * st;
-            sum += layered(back + off, front + off, reveal) * w;
+            sum += texture(Sampler0, (src + dir * split * 0.85 * st) / InSize).rgb * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = layered(back, front, reveal);
+        col = texture(Sampler0, src / InSize).rgb;
     }
 
     // Edge light from above and below, just inside the outline, in the colour of what is under it.

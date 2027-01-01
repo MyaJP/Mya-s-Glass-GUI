@@ -26,9 +26,15 @@ import jp.mya.glassgui.mixin.accessor.GameRendererAccessor;
 public final class SlotLensPass {
     /** Set by the GUI renderer while it builds its draw list; run when the lens stratum is reached. */
     public static Runnable boundary;
+    /** Same, for the stratum where the slot contents start. */
+    public static Runnable backdropBoundary;
+
     private static RenderPipeline pipeline;
     private static GpuTexture copy;
     private static GpuTextureView copyView;
+    private static GpuTexture backdrop;
+    private static GpuTextureView backdropView;
+    private static boolean haveBackdrop;
     private static GpuBuffer samplerInfo;
     private static GpuBuffer lensInfo;
 
@@ -44,6 +50,7 @@ public final class SlotLensPass {
                             .withUniform("SamplerInfo", UniformType.UNIFORM_BUFFER)
                             .withUniform("LensInfo", UniformType.UNIFORM_BUFFER)
                             .withSampler("Sampler0")
+                            .withSampler("Sampler1")
                             .build())
                     .withVertexBinding(0, DefaultVertexFormat.POSITION)
                     .withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -60,7 +67,19 @@ public final class SlotLensPass {
             copy = RenderSystem.getDevice().createTexture("mya_glass_gui lens source",
                     GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, source.getFormat(), main.width, main.height, 1, 1);
             copyView = RenderSystem.getDevice().createTextureView(copy);
+            backdrop = RenderSystem.getDevice().createTexture("mya_glass_gui lens backdrop",
+                    GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, source.getFormat(), main.width, main.height, 1, 1);
+            backdropView = RenderSystem.getDevice().createTextureView(backdrop);
         }
+    }
+
+    /** Saves the screen as it is before the slot contents are drawn. */
+    public static void captureBackdrop() {
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        ensure(main);
+        RenderSystem.getDevice().createCommandEncoder()
+                .copyTextureToTexture(main.getColorTexture(), backdrop, 0, 0, 0, 0, 0, main.width, main.height);
+        haveBackdrop = true;
     }
 
     public static void render() {
@@ -90,17 +109,26 @@ public final class SlotLensPass {
             pass.setUniform("SamplerInfo", samplerInfo);
             pass.setUniform("LensInfo", lensInfo);
             pass.bindTexture("Sampler0", copyView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            // Without a saved backdrop both layers read the same picture and only the backdrop bend shows.
+            pass.bindTexture("Sampler1", haveBackdrop ? backdropView : copyView,
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.setVertexBuffer(0, quad.slice());
             pass.setIndexBuffer(indices.getBuffer(6), indices.type());
             pass.drawIndexed(6, 1, 0, 0, 0);
         }
+        haveBackdrop = false;
     }
 
     private static void closeCopy() {
         if (copyView != null) copyView.close();
         if (copy != null) copy.close();
+        if (backdropView != null) backdropView.close();
+        if (backdrop != null) backdrop.close();
         copyView = null;
         copy = null;
+        backdropView = null;
+        backdrop = null;
+        haveBackdrop = false;
     }
 
     public static void close() {

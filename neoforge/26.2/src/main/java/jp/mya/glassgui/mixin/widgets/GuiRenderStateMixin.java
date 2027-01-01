@@ -23,6 +23,14 @@ public abstract class GuiRenderStateMixin implements LensStrata {
 
     @Unique private int mya_glass_gui$lensStratum = Integer.MAX_VALUE;
 
+    @Unique private int mya_glass_gui$backdropStratum = Integer.MAX_VALUE;
+
+    @Override
+    public void mya_glass_gui$backdropBeforeNextStratum() {
+        nextStratum();
+        mya_glass_gui$backdropStratum = strata.size() - 1;
+    }
+
     @Override
     public void mya_glass_gui$lensBeforeNextStratum() {
         nextStratum();
@@ -32,6 +40,7 @@ public abstract class GuiRenderStateMixin implements LensStrata {
     @Inject(method = "reset", at = @At("HEAD"))
     private void mya_glass_gui$resetLensStratum(CallbackInfo ci) {
         mya_glass_gui$lensStratum = Integer.MAX_VALUE;
+        mya_glass_gui$backdropStratum = Integer.MAX_VALUE;
     }
 
     /** True only while the draw list is built; text, item and sorting walks use the same traversal. */
@@ -51,6 +60,9 @@ public abstract class GuiRenderStateMixin implements LensStrata {
     @WrapOperation(method = "traverse(Ljava/util/function/Consumer;Lnet/minecraft/client/renderer/state/gui/GuiRenderState$TraverseRange;)V",
             at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;"))
     private Object mya_glass_gui$atLensStratum(List<?> list, int index, Operation<Object> original) {
+        if (mya_glass_gui$meshing && index == mya_glass_gui$backdropStratum && SlotLensPass.backdropBoundary != null) {
+            SlotLensPass.backdropBoundary.run();
+        }
         if (mya_glass_gui$meshing && index == mya_glass_gui$lensStratum && SlotLensPass.boundary != null) {
             SlotLensPass.boundary.run();
         }

@@ -1,0 +1,44 @@
+package jp.mya.glassgui.mixin.widgets;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.List;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import jp.mya.glassgui.client.lens.LensStrata;
+import jp.mya.glassgui.client.lens.SlotLensPass;
+
+/** Remembers which stratum the slot lens goes under, and tells the renderer when its draw list gets there. */
+@Mixin(GuiRenderState.class)
+public abstract class GuiRenderStateMixin implements LensStrata {
+    @Shadow @Final private List<?> strata;
+
+    @Shadow public abstract void nextStratum();
+
+    @Unique private int mya_glass_gui$lensStratum = Integer.MAX_VALUE;
+
+    @Override
+    public void mya_glass_gui$lensBeforeNextStratum() {
+        nextStratum();
+        mya_glass_gui$lensStratum = strata.size() - 1;
+    }
+
+    @Inject(method = "reset", at = @At("HEAD"))
+    private void mya_glass_gui$resetLensStratum(CallbackInfo ci) {
+        mya_glass_gui$lensStratum = Integer.MAX_VALUE;
+    }
+
+    @WrapOperation(method = "forEachElement", at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;"))
+    private Object mya_glass_gui$atLensStratum(List<?> list, int index, Operation<Object> original) {
+        if (index == mya_glass_gui$lensStratum && SlotLensPass.boundary != null) {
+            SlotLensPass.boundary.run();
+        }
+        return original.call(list, index);
+    }
+}

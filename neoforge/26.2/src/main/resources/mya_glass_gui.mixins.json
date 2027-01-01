@@ -39,6 +39,7 @@
     "client.TitleScreenMixin",
     "logical.GameRendererMixin",
     "widgets.DrawContextMixin",
+    "widgets.GuiRenderStateMixin",
     "widgets.GuiRendererMixin",
     "widgets.PressableWidgetMixin"
   ]

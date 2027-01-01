@@ -351,7 +351,7 @@ public abstract class DrawContextMixin {
         }
     }
 
-    /** Vanilla's white 16x16 slot hover square becomes a soft glass glow. */
+    /** Vanilla's white 16x16 slot hover square becomes the glass lens. */
     @Unique
     private boolean mya_glass_gui$replaceSlotHighlight(int x0, int y0, int x1, int y1, int color) {
         ReGlassConfig cfg = ReGlassConfig.INSTANCE;
@@ -388,13 +388,7 @@ public abstract class DrawContextMixin {
         if (Math.abs(gx - (offX + localCenterX)) > 9 || Math.abs(gy - (offY + localCenterY)) > 9) {
             return;
         }
-        ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                // Same look as the hotbar selector: 22x22 circle, focus illumination, own layer (above slot plates).
-                .dimensions(offX + localCenterX - 11, offY + localCenterY - 11, 22, 22)
-                .cornerRadius(6f)
-                .style(WidgetStyle.lens().layer(3))
-                .screenSpace()
-                .render();
+        jp.mya.glassgui.client.lens.SlotLens.get().target(offX + localCenterX, offY + localCenterY);
     }
 
     /** Recipe cells get the same lens highlight as inventory slots when the mouse is over them. */
@@ -409,12 +403,7 @@ public abstract class DrawContextMixin {
         if (gx < x || gx >= x + w || gy < y || gy >= y + h) {
             return;
         }
-        ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
-                .dimensions(x + w / 2 - 11, y + h / 2 - 11, 22, 22)
-                .cornerRadius(6f)
-                .style(WidgetStyle.lens().layer(3))
-                .screenSpace()
-                .render();
+        jp.mya.glassgui.client.lens.SlotLens.get().target(x + w / 2f, y + h / 2f);
     }
 
     @Unique

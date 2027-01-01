@@ -94,6 +94,19 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$spaceGenericHotbar();
     }
 
+    // Everything of the screen is extracted by now, except the carried item and the tooltip, which stay above the lens.
+    @Inject(method = "extractCarriedItem", at = @At("HEAD"))
+    private void mya_glass_gui$slotLens(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci) {
+        long window = net.minecraft.client.Minecraft.getInstance().getWindow().handle();
+        boolean pressed = org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+                || org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        float dt = (float) jp.mya.glassgui.client.LiquidGlassUniforms.get().getFrameDeltaSeconds();
+        if (jp.mya.glassgui.client.lens.SlotLens.get().update(this, dt, pressed)) {
+            var state = ((jp.mya.glassgui.mixin.accessor.DrawContextAccessor) context).getGuiRenderState();
+            ((jp.mya.glassgui.client.lens.LensStrata) state).mya_glass_gui$lensBeforeNextStratum();
+        }
+    }
+
     // Pattern 2: the whole GUI is one big glass plate; the slot groups are thin recessed plates (not glass).
     // Fallback for screens whose extractBackground does not reach Screen.extractBackground.
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)

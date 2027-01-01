@@ -1,0 +1,84 @@
+package jp.mya.glassgui.client.lens;
+
+/**
+ * Motion of the slot highlight lens: it follows the hovered slot on a spring, stretches with speed,
+ * swells while a mouse button is held and fades out when no slot is hovered.
+ * Positions are screen space GUI pixels.
+ */
+public final class SlotLens {
+    private static final SlotLens INSTANCE = new SlotLens();
+    public static SlotLens get() { return INSTANCE; }
+
+    /** Half size of the resting lens and its corner radius, in GUI pixels. */
+    private static final float HALF = 13f;
+    private static final float RADIUS = 10f;
+    private static final float OMEGA = 26f;
+    private static final float ZETA = 0.78f;
+
+    private Object screen;
+    private boolean targeted;
+    private float targetX, targetY;
+    private float x, y, vx, vy;
+    private float presence, press;
+    private float missing;
+
+    private SlotLens() {}
+
+    /** Called while the screen is extracted, for the slot or recipe cell under the cursor. */
+    public void target(float centerX, float centerY) {
+        targetX = centerX;
+        targetY = centerY;
+        targeted = true;
+    }
+
+    /** Advances one frame; true when the lens has to be drawn. */
+    public boolean update(Object currentScreen, float dt, boolean pressed) {
+        if (screen != currentScreen) {
+            screen = currentScreen;
+            presence = press = 0f;
+        }
+        dt = Math.max(0f, Math.min(dt, 0.1f));
+        if (targeted) {
+            missing = 0f;
+            if (presence < 0.02f) {
+                x = targetX;
+                y = targetY;
+                vx = vy = 0f;
+            }
+        } else {
+            missing += dt;
+        }
+        // A short grace period keeps it gliding across the gap between two slot groups.
+        boolean wanted = targeted || missing < 0.09f;
+        targeted = false;
+
+        int steps = Math.max(1, (int) Math.ceil(dt * 240f));
+        float h = dt / steps;
+        for (int i = 0; i < steps; i++) {
+            vx += (OMEGA * OMEGA * (targetX - x) - 2f * ZETA * OMEGA * vx) * h;
+            vy += (OMEGA * OMEGA * (targetY - y) - 2f * ZETA * OMEGA * vy) * h;
+            x += vx * h;
+            y += vy * h;
+        }
+        presence = approach(presence, wanted ? 1f : 0f, dt, wanted ? 0.05f : 0.07f);
+        press = approach(press, pressed ? 1f : 0f, dt, 0.05f);
+        return presence > 0.02f;
+    }
+
+    private static float approach(float value, float target, float dt, float tau) {
+        return value + (target - value) * (float) (1.0 - Math.exp(-dt / tau));
+    }
+
+    public float x() { return x; }
+    public float y() { return y; }
+    public float presence() { return presence; }
+    public float radius() { return RADIUS * scale(); }
+
+    private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
+
+    private static float stretch(float velocity) { return Math.min(7f, Math.abs(velocity) * 0.018f); }
+
+    public float halfWidth() { return HALF * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
+
+    public float halfHeight() { return HALF * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
+}

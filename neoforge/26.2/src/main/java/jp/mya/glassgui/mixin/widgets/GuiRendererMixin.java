@@ -1,19 +1,28 @@
 package jp.mya.glassgui.mixin.widgets;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.lwjgl.system.MemoryStack;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import jp.mya.glassgui.client.gui.QuadVertexBufferProvider;
+import jp.mya.glassgui.client.lens.SlotLensPass;
 
 @Mixin(GuiRenderer.class)
 public class GuiRendererMixin implements QuadVertexBufferProvider {
@@ -41,6 +50,39 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
         if (this.mya_glass_gui$quadVertexBuffer != null) {
             this.mya_glass_gui$quadVertexBuffer.close();
         }
+        SlotLensPass.close();
+    }
+
+    @Shadow @Final private List<?> draws;
+
+    @Shadow private RenderPipeline previousPipeline;
+
+    /** Index of the first draw above the slot lens, or -1 when there is no lens this frame. */
+    @Unique
+    private int mya_glass_gui$lensDraw = -1;
+
+    @Inject(method = "prepare", at = @At("HEAD"))
+    private void mya_glass_gui$watchForLens(CallbackInfo ci) {
+        this.mya_glass_gui$lensDraw = -1;
+        SlotLensPass.boundary = () -> {
+            this.mya_glass_gui$lensDraw = this.draws.size();
+            this.previousPipeline = null; // later elements must not join a draw below the lens
+        };
+    }
+
+    @WrapOperation(method = "draw", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/render/GuiRenderer;executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;II)V"))
+    private void mya_glass_gui$drawLensBetween(GuiRenderer self, Supplier<String> name, RenderTarget target, GpuBufferSlice transforms,
+                                               int start, int end, Operation<Void> original) {
+        int at = this.mya_glass_gui$lensDraw;
+        if (at < start || at > end) {
+            original.call(self, name, target, transforms, start, end);
+            return;
+        }
+        this.mya_glass_gui$lensDraw = -1;
+        if (at > start) original.call(self, name, target, transforms, start, at);
+        SlotLensPass.render();
+        if (end > at) original.call(self, name, target, transforms, at, end);
     }
 
     @Unique

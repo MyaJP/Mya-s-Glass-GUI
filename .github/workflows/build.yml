@@ -44,19 +44,6 @@ jobs:
           chmod +x gradlew
           ./gradlew -p '${{ matrix.mc }}' build --stacktrace
 
-      - name: TEMP inspect rendering classes
-        if: matrix.loader == 'neoforge' && matrix.mc == '26.2'
-        run: |
-          for j in $(find "$GITHUB_WORKSPACE/neoforge/26.2/build" "$HOME/.gradle" -name '*.jar' 2>/dev/null); do
-            if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/gui/render/GuiRenderer.class'; then JAR="$j"; break; fi
-          done
-          echo "JAR=$JAR"
-          P=net.minecraft.client
-          echo '@@@BEGIN'
-          "$JAVA_HOME_25_X64/bin/javap" -p -c -classpath "$JAR" $P.gui.render.GuiRenderer $P.renderer.state.gui.GuiRenderState $P.gui.screens.inventory.AbstractContainerScreen
-          "$JAVA_HOME_25_X64/bin/javap" -p -classpath "$JAR" $P.gui.GuiGraphicsExtractor
-          echo '@@@END'
-
       - name: Collect jar
         run: |
           mkdir -p out

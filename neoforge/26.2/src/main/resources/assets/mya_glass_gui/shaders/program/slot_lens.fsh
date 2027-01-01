@@ -31,20 +31,27 @@ const float OVALIZATION = 0.5;
 const float CRESCENT = 2.6;
 const float CRESCENT_REACH = 1.5;
 
-// Signed distance to the lens, negative inside.
-float lensSd(vec2 p) {
+// Signed distance to the lens (negative inside) and the outward normal of the rim. The corner is the same continuous
+// ("squircle") one as on the rest of the glass (sdgBox in liquid_glass_gui.fsh): it starts earlier than a circular arc
+// and is a superellipse, so the curvature does not jump where it leaves the straight edge.
+vec3 lensShape(vec2 p) {
     float r = min(Shape.x, min(Rect.z, Rect.w));
-    vec2 q = abs(p) - Rect.zw + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    float rc = min(r * 1.28, min(Rect.z, Rect.w));
+    float e = 2.0 + 0.67 * clamp((rc / max(r, 1e-6) - 1.0) / 0.28, 0.0, 1.0);
+    vec2 w = abs(p) - (Rect.zw - rc);
+    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+    float g = max(w.x, w.y);
+    vec2 q = max(w, 0.0);
+    float m = max(max(q.x, q.y), 1e-6);
+    vec2 k = q / m;
+    float l = m * pow(pow(k.x, e) + pow(k.y, e), 1.0 / e);
+    float dist = (g > 0.0) ? l - rc : g - rc;
+    vec2 n = (g > 0.0) ? normalize(pow(k, vec2(e - 1.0))) : ((w.x > w.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    return vec3(dist, s * n);
 }
 
-// Outward normal of the rim.
-vec2 rimNormal(vec2 p) {
-    float r = min(Shape.x, min(Rect.z, Rect.w));
-    vec2 q = abs(p) - Rect.zw + r;
-    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-    if (q.x > 0.0 && q.y > 0.0) return normalize(q) * s;
-    return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
+float lensSd(vec2 p) {
+    return lensShape(p).x;
 }
 
 float profile(float depth, float bevel) {
@@ -112,7 +119,7 @@ void main() {
     }
 
     float depth = max(d, 0.0);
-    vec2 n = rimNormal(p);
+    vec2 n = lensShape(p).yz;
     vec2 ellipse = p / max(Rect.zw * Rect.zw, vec2(1.0));
     float len = length(ellipse);
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;

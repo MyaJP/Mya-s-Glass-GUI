@@ -389,9 +389,14 @@ void main() {
                 // Brightest at the very edge, then fading inwards: a soft reflection, not a drawn stroke.
                 float line = smoothstep(0.8, 1.8, d) * exp(-max(d - 1.8, 0.0) / 1.7);
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
-                vec3 rimColor = mix(vec3(1.0), near / max(max(max(near.r, near.g), near.b), 0.001), 0.3);
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.05 + 0.52 * facing) * strength, 0.0, 0.85));
-                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * facing * strength * exp(-max(d - 2.5, 0.0) / 5.0));
+                // The rim is a reflection, so it is only as bright as what is around it: faint in the dark. The
+                // colour is taken over only where there is enough light for it to mean something.
+                float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
+                float lit = mix(0.28, 1.0, smoothstep(0.03, 0.55, around));
+                vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
+                vec3 rimColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.05 + 0.52 * facing) * strength * lit, 0.0, 0.85));
+                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * facing * strength * lit * lit * exp(-max(d - 2.5, 0.0) / 5.0));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

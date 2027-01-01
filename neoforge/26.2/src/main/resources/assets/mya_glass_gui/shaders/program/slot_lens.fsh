@@ -1,7 +1,7 @@
 #version 150
 // The slot highlight as the lifted lens of an iOS tab bar (_UILiquidLensView): clear glass, no tint and no blur.
-// It bends two layers. Behind, everything under the lens is read from further out, so the edge of the bar and what
-// lies beyond it show inside the rim, following its shape. On top, the items are magnified and read from further in
+// It bends two layers. Behind, everything under the lens is read from further out, more toward the rim, so the edge of
+// the bar shows inside the lens, bowed with its shape. On top, the items are magnified and read from further in
 // near the rim, so they flare outward as the lens moves across them; at rest they sit clear of that band.
 // Red and blue split across the outer band of both. Values: liquid_glass_widgets (IndicatorLensOptics), MIT.
 // Runs after the items are drawn.
@@ -26,8 +26,11 @@ out vec4 fragColor;
 const float LENS_HALF_PT = 36.8;
 const float FRONT_DISP = 17.5;   // contents: read this far further in at the rim
 const float FRONT_BEVEL = 11.2;
-const float BACK_DISP = 9.0;     // backdrop: read this far further out at the rim
-const float BACK_BEVEL = 36.0;
+// Backdrop: read this share further out from the centre at the rim, so that straight lines behind the lens bow with its
+// shape. iOS reads 9 pt out along the rim normal, which on a lens this small, mostly filled by its item, looks like no
+// bend at all. Samples stop this many GUI px outside the lens (iOS repeats the edge of its capture there).
+const float BACK_BEND = 0.6;
+const float BACK_MARGIN = 1.0;
 const float SPLIT = 3.0;
 const float SPLIT_BAND = 14.0;
 const float OVALIZATION = 0.5;
@@ -61,13 +64,15 @@ float profile(float depth, float bevel) {
     return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
 }
 
-// Backdrop read at `back` (beyond the lens it is the screen as it is, the other items included) with the contents
-// at `warped` laid over it, each slot's item magnified about its own centre (as the iOS tabs are).
-vec3 layered(vec2 back, vec2 warped, float reveal) {
+// Backdrop read at `back`, with the contents at `warped` laid over it, each slot's item magnified about its own centre
+// (as the iOS tabs are). `others` is how much of the items in other slots to show: none while the lens rests, so that
+// their edges do not sit in its rim.
+vec3 layered(vec2 back, vec2 warped, float reveal, float others) {
     vec2 slot = Grid.xy + Grid.zw * floor((warped - Grid.xy) / Grid.zw + 0.5);
     vec2 front = slot + (warped - slot) / mix(1.0, Shape.w, Shape.z);
-    float beyond = smoothstep(-1.0, 1.0, lensSd(back - Rect.xy));
-    vec3 under = mix(texture(Sampler1, back / InSize).rgb, texture(Sampler0, back / InSize).rgb, beyond);
+    back = clamp(back, Rect.xy - Rect.zw - BACK_MARGIN * Shape.y, Rect.xy + Rect.zw + BACK_MARGIN * Shape.y);
+    vec3 under = texture(Sampler1, back / InSize).rgb;
+    reveal *= distance(slot, Grid.xy) < 1.0 ? 1.0 : others;
     // Sharpened bilinear: keeps the pixel art of a magnified item crisp without stair steps.
     vec2 t = front - 0.5;
     vec2 q = floor(t) + clamp((fract(t) - 0.5) * 2.5 + 0.5, 0.0, 1.0) + 0.5;
@@ -119,12 +124,15 @@ void main() {
     float kc = mix(clamp(margin / FRONT_BEVEL, 0.3 * k, k), 1.1 * k, motion);
     vec2 warped = coord - bent * FRONT_DISP * kc * a * profile(depth, FRONT_BEVEL * kc);
     float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), a);
-    vec2 back = coord + bent * BACK_DISP * k * a * profile(depth, BACK_BEVEL * k);
+    vec2 rel = p / max(Rect.zw, vec2(1.0));
+    vec2 rel4 = rel * rel * rel * rel;
+    float rho = min(pow(rel4.x + rel4.y, 0.25), 1.0); // 0 at the centre, 1 at the rim, following the lens' shape
+    vec2 back = coord + p * BACK_BEND * a * rho * rho;
+    float others = max(motion, clamp(distance(Rect.xy, Grid.xy) / (4.0 * u), 0.0, 1.0));
 
     vec3 col;
     float split = SPLIT * k * a * clamp(1.0 - depth / (SPLIT_BAND * k), 0.0, 1.0);
     if (split > 0.2) {
-        vec2 rel = p / max(Rect.zw, vec2(1.0));
         vec2 dir = vec2(rel.y, rel.x);
         float dl = length(dir);
         dir = dl > 1e-4 ? dir / dl : vec2(0.0);
@@ -134,12 +142,12 @@ void main() {
             float st = float(i) * 0.5 - 1.0;
             vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
             vec2 off = dir * split * 0.85 * st;
-            sum += layered(back + off, warped + off, reveal) * w;
+            sum += layered(back + off, warped + off, reveal, others) * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = layered(back, warped, reveal);
+        col = layered(back, warped, reveal, others);
     }
 
     // The native lens' shadow inside its own top edge (its silhouette pushed down), and the faint lift of clear glass.

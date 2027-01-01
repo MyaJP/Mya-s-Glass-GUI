@@ -198,6 +198,60 @@ SDFResult fieldWidgets(vec2 p, vec2 inSize, vec2 fragCoord, float layer) {
     return f;
 }
 
+// ---- Optics of the glass edge -------------------------------------------------------------------------------------
+// The edge is a real 3D surface: a convex squircle bevel BEVEL_W wide and BEVEL_H high on a slab SLAB thick, looked
+// at straight on. Reflection is Fresnel off that surface, refraction is Snell's law through it. Lengths are in pixels
+// of the iOS @3x screenshot the shape and the lights were fitted to (a 48 pt control has BEVEL_W = 38).
+const float BEVEL_W = 38.0;
+const float BEVEL_H = 53.0;
+const float BEVEL_N = 3.16;
+const float SLAB = 31.6;
+
+// Height (x) and slope (y) of the surface at depth d in from the edge.
+vec2 bevel(float d) {
+    float x = clamp(d / BEVEL_W, 1e-4, 1.0);
+    float a = 1.0 - pow(1.0 - x, BEVEL_N);
+    float slope = BEVEL_H / BEVEL_W * pow(max(1.0 - x, 1e-6), BEVEL_N - 1.0) * pow(a, 1.0 / BEVEL_N - 1.0);
+    return vec2(BEVEL_H * pow(a, 1.0 / BEVEL_N), x < 1.0 ? slope : 0.0);
+}
+
+// Light from above and below, a little behind the glass (back light): what a reflected ray ends up seeing.
+float studioLight(vec3 r, float elevation, float sharpness, float power) {
+    float c = cos(elevation);
+    float s = r.z * sin(elevation) - 1.0;
+    return power * (exp(sharpness * (r.y * c + s)) + exp(sharpness * (-r.y * c + s)));
+}
+
+float lamps(vec3 r) {
+    return studioLight(r, -0.205, 1.92, 1.093)
+         + studioLight(r, -1.078, 19.4, 0.680)
+         + studioLight(r, -1.330, 300.0, 0.501);
+}
+
+// Share of the pixel taken by reflected light, n2 = outward direction of the edge, ior = index of refraction.
+float edgeReflection(float d, vec2 n2, float ior) {
+    float slope = bevel(d).y;
+    float nz = inversesqrt(1.0 + slope * slope);
+    vec3 normal = vec3(n2 * slope * nz, nz);
+    vec3 r = reflect(vec3(0.0, 0.0, -1.0), normal);
+    float f0 = (ior - 1.0) / (ior + 1.0);
+    f0 *= f0;
+    float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - nz, 0.0), 5.0);
+    // The lamps are panels above and below, none at the sides.
+    float panel = 1.0 - pow(max(1.0 - n2.y * n2.y, 0.0), 0.43);
+    // What the flat face reflects is already part of the veil, so only the extra from the slope counts. That also
+    // keeps the middle free of seams where the nearest edge changes.
+    return max(fresnel * lamps(r) - f0 * lamps(vec3(0.0, 0.0, 1.0)), 0.0) * panel;
+}
+
+// Snell's law: how far from its entry point the view ray lands on the picture behind the glass.
+float refractionShift(float d, float ior) {
+    vec2 surface = bevel(d);
+    float incident = atan(surface.y);
+    float inside = asin(sin(incident) / ior);
+    return tan(incident - inside) * (surface.x + SLAB);
+}
+
 void main() {
     vec2 inSize = InSize;
     if (inSize.x <= 0.0 || inSize.y <= 0.0) inSize = vec2(textureSize(Sampler0, 0));
@@ -335,27 +389,23 @@ void main() {
             if (nlen > 1e-6) normal /= nlen;
 
             float nmerged = -merged * inSize.y;
-            // Lens measured on iOS (Settings > Liquid Glass preview, at the Clear end): on a 48 pt control the
-            // image is pulled inwards by up to 0.71 of the half height, fading out over 0.53 of it.
-            // Small shapes scale it down; anything larger keeps the size of the 48 pt one.
+            // Size of the edge profile: full on controls from 48 pt up, scaled down on smaller ones.
             float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
             float lensR = min(0.5 * min(wrc.z, wrc.w), 24.0 * u) * clamp(refThickness / 13.15, 0.25, 1.4);
-            float t = clamp(1.0 - nmerged / max(mix(0.53, 0.28, large) * lensR, 0.001), 0.0, 1.0);
-            float bend = 0.71 * lensR * t * t * sqrt(t);
-            float strength = clamp((refFactor - 1.0) / 0.4, 0.0, 1.2); // 1.0 at the default setting
+            float lensScale = max(lensR / 72.0, 0.001); // framebuffer px per model px
+            float ior = clamp(1.0 + 1.25 * (refFactor - 1.0), 1.0, 2.0); // 1.5 at the default setting
 
-            vec2 refrOffset = -normal * bend * strength * mix(1.0, 0.6, large) / inSize;
-            vec4 blurred = sampleBlur(blurIndex, uvPix + refrOffset);
-
+            // Refraction, one index per colour (dispersion, stronger than in real glass so it can be seen).
+            // Larger plates: narrower and shallower bevel, so the picture behind stays calmer.
+            float depthIn = max(nmerged, 0.0) / (lensScale * mix(1.0, 0.53, large));
+            float spread = mix(0.075, 0.022, large) * clamp(refDisp / 7.0, 0.0, 2.0);
+            vec2 inward = -normal * lensScale * mix(1.0, 0.6, large) / inSize;
+            float shift = refractionShift(depthIn, ior);
             vec4 dispPixel;
-            {
-                // Less colour splitting on the big plate, so lettering behind it does not turn into stripes.
-                float split = mix(0.10, 0.03, large) * clamp(refDisp / 7.0, 0.0, 2.0);
-                dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 + split)).r;
-                dispPixel.g = blurred.g;
-                dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - split)).b;
-                dispPixel.a = 1.0;
-            }
+            dispPixel.r = sampleBlur(blurIndex, uvPix + inward * refractionShift(depthIn, max(ior - spread, 1.0))).r;
+            dispPixel.g = sampleBlur(blurIndex, uvPix + inward * shift).g;
+            dispPixel.b = sampleBlur(blurIndex, uvPix + inward * refractionShift(depthIn, ior + spread)).b;
+            dispPixel.a = 1.0;
 
             // Saturation lift after blur. On iOS colour differences end up about 1.17 times as large as behind the
             // glass, white veil included, so the stronger the veil the more saturation it takes.
@@ -376,23 +426,22 @@ void main() {
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            // Rim as measured on iOS' Control Center: a hairline of light right at the edge whose strength follows
-            // the way the edge faces. Full on the top and bottom, about a third at 45 degrees, nothing on the sides,
-            // so it never reads as a drawn frame. A faint tail reaches inwards at the very top and bottom.
+            // Reflection off the edge, averaged over the pixel: the bright hairline is only a few pixels wide.
             {
                 float px = max(u / 3.0, 0.75); // one framebuffer pixel at GUI scale 3
-                float x = max(nmerged / px, 0.0); // depth in pixels of the iOS screenshot
-                float ny2 = clamp(normal.y * normal.y, 0.0, 1.0);
-                float lineK = 0.55 * (1.0 - pow(1.0 - ny2, 3.0)) + 0.45 * pow(ny2, 12.0);
-                float light = lineK * 0.79 * clamp(1.0 - x / 3.6, 0.0, 1.0)
-                        + pow(ny2, 5.0) * 0.35 * exp(-x / 6.0);
+                float edgeScale = clamp(lensScale, 0.7 * px, px);
+                float light = 0.0;
+                for (int k = 0; k < 4; k++) {
+                    float d = max(nmerged + (float(k) + 0.5) * 0.25 - 0.5, 0.02) / edgeScale;
+                    light += min(edgeReflection(d, normal, ior), 0.92);
+                }
                 float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
+                // The reflected light takes a little of the colour around, where there is enough of it to matter.
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
-                // It takes a little of the colour next to it, where there is enough light for that to mean something.
                 float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
                 vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
-                vec3 rimColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(0.66 * light * strength, 0.0, 0.85));
+                vec3 lightColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
+                outColor.rgb = mix(outColor.rgb, lightColor, clamp(0.25 * light * strength, 0.0, 0.92));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

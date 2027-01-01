@@ -36,6 +36,52 @@ vec3 scene(vec2 px) {
     return texture(Sampler0, px / InSize).rgb;
 }
 
+// ---- Optics of the glass edge -------------------------------------------------------------------------------------
+// The edge is a real 3D surface: a convex squircle bevel BEVEL_W wide and BEVEL_H high on a slab SLAB thick, looked
+// at straight on. Reflection is Fresnel off that surface, refraction is Snell's law through it. Lengths are in pixels
+// of the iOS @3x screenshot the shape and the lights were fitted to (a 48 pt control has BEVEL_W = 38).
+const float BEVEL_W = 38.0;
+const float BEVEL_H = 53.0;
+const float BEVEL_N = 3.16;
+const float SLAB = 31.6;
+
+// Height (x) and slope (y) of the surface at depth d in from the edge.
+vec2 bevel(float d) {
+    float x = clamp(d / BEVEL_W, 1e-4, 1.0);
+    float a = 1.0 - pow(1.0 - x, BEVEL_N);
+    float slope = BEVEL_H / BEVEL_W * pow(max(1.0 - x, 1e-6), BEVEL_N - 1.0) * pow(a, 1.0 / BEVEL_N - 1.0);
+    return vec2(BEVEL_H * pow(a, 1.0 / BEVEL_N), x < 1.0 ? slope : 0.0);
+}
+
+// Light from above and below, a little behind the glass (back light): what a reflected ray ends up seeing.
+float studioLight(vec3 r, float elevation, float sharpness, float power) {
+    float c = cos(elevation);
+    float s = r.z * sin(elevation) - 1.0;
+    return power * (exp(sharpness * (r.y * c + s)) + exp(sharpness * (-r.y * c + s)));
+}
+
+float lamps(vec3 r) {
+    return studioLight(r, -0.205, 1.92, 1.093)
+         + studioLight(r, -1.078, 19.4, 0.680)
+         + studioLight(r, -1.330, 300.0, 0.501);
+}
+
+// Share of the pixel taken by reflected light, n2 = outward direction of the edge, ior = index of refraction.
+float edgeReflection(float d, vec2 n2, float ior) {
+    float slope = bevel(d).y;
+    float nz = inversesqrt(1.0 + slope * slope);
+    vec3 normal = vec3(n2 * slope * nz, nz);
+    vec3 r = reflect(vec3(0.0, 0.0, -1.0), normal);
+    float f0 = (ior - 1.0) / (ior + 1.0);
+    f0 *= f0;
+    float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - nz, 0.0), 5.0);
+    // The lamps are panels above and below, none at the sides.
+    float panel = 1.0 - pow(max(1.0 - n2.y * n2.y, 0.0), 0.43);
+    // What the flat face reflects is already part of the veil, so only the extra from the slope counts. That also
+    // keeps the middle free of seams where the nearest edge changes.
+    return max(fresnel * lamps(r) - f0 * lamps(vec3(0.0, 0.0, 1.0)), 0.0) * panel;
+}
+
 void main() {
     vec2 coord = gl_FragCoord.xy;
     float u = Shape.y;
@@ -85,15 +131,13 @@ void main() {
     float dd = d / px;
     float around = dot(scene(coord + n * 6.0 * px), vec3(0.2126, 0.7152, 0.0722));
     col = mix(col, vec3(1.0), 0.03 * a);
-    // Same edge light as the rest of the glass: top and bottom, fading out towards the sides.
-    float ny2 = clamp(n.y * n.y, 0.0, 1.0);
-    float x = max(dd, 0.0);
-    float lineK = 0.55 * (1.0 - pow(1.0 - ny2, 3.0)) + 0.45 * pow(ny2, 12.0);
-    float light = lineK * 0.79 * clamp(1.0 - x / 3.6, 0.0, 1.0) + pow(ny2, 5.0) * 0.35 * exp(-x / 6.0);
-    col = mix(col, vec3(1.0), 0.66 * a * light);
+    // Reflection off the edge, same surface and lights as the rest of the glass.
+    float light = 0.0;
+    for (int k = 0; k < 4; k++) light += min(edgeReflection(max(d + (float(k) + 0.5) * 0.25 - 0.5, 0.02) / px, n, 1.5), 0.92);
+    col = mix(col, vec3(1.0), clamp(0.25 * a * light, 0.0, 0.92));
     // On bright scenery a thin grey edge on the sides, as around the iOS lens in light mode.
     float contour = 1.0 - smoothstep(0.8, 2.0, dd);
-    col = mix(col, vec3(0.25), 0.30 * a * contour * (1.0 - ny2) * smoothstep(0.15, 0.6, around));
+    col = mix(col, vec3(0.25), 0.30 * a * contour * (1.0 - n.y * n.y) * smoothstep(0.15, 0.6, around));
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

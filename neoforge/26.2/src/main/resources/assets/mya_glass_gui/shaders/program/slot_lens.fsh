@@ -1,7 +1,7 @@
 #version 150
 // The slot highlight as the lifted lens of an iOS tab bar while it is being dragged.
-// Two layers, as in UIKit: what lies behind is pulled in from beyond the top and bottom, and what is on it (items,
-// counts) is read from further in, so it flares outward into a narrow band at the rim. Red and blue split there.
+// Two layers: behind, a crescent along the top and bottom of the rim shows what lies just beyond the lens; on top, the
+// items and counts are read from further in, so they flare outward into a narrow band at the rim. Red and blue split there.
 // Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
 uniform sampler2D Sampler1; // copy taken before the slot contents were drawn
@@ -18,18 +18,18 @@ layout(std140) uniform LensInfo {
 
 out vec4 fragColor;
 
-// The warps of the iOS lens in points (liquid_glass_widgets, read from iOS 27 UIKit). The contents use the proportions
-// of the 73.6 pt tab bar lens (direction and reach checked against device screenshots), the backdrop those of the 61 pt
-// segmented control, which shows a little more of what lies around.
+// The warp of the contents in points of the iOS tab bar lens, 73.6 pt tall (liquid_glass_widgets, read from iOS 27 UIKit;
+// direction and reach checked against device screenshots).
 const float LENS_HALF_PT = 36.8;
-const float BACK_HALF_PT = 30.5;
-const float BACK_DISP = 9.0;
-const float BACK_BEVEL = 36.0;
 const float FRONT_DISP = 17.5;
 const float FRONT_BEVEL = 11.2;
 const float SPLIT = 1.7;
 const float SPLIT_BAND = 8.8;
 const float OVALIZATION = 0.5;
+// The crescent, in GUI px: its thickness at the very top and bottom, and how far beyond the rim it looks. It is drawn
+// from the outline itself (not UIKit's bend), so that its inner edge runs parallel to the rim on a lens this small.
+const float CRESCENT = 2.6;
+const float CRESCENT_REACH = 1.5;
 
 // Signed distance to the lens, negative inside.
 float lensSd(vec2 p) {
@@ -52,10 +52,9 @@ float profile(float depth, float bevel) {
     return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
 }
 
-// Backdrop read at `back` with the contents read at `front` laid over it.
-vec3 layered(vec2 back, vec2 front, float reveal) {
-    // The backdrop is only captured as far as the lens reaches; beyond that its edge repeats.
-    vec3 under = texture(Sampler1, clamp(back, Rect.xy - Rect.zw, Rect.xy + Rect.zw) / InSize).rgb;
+// Backdrop at `here` (inside the crescent, at `beyond` instead) with the contents read at `front` laid over it.
+vec3 layered(vec2 here, vec2 beyond, float crescent, vec2 front, float reveal) {
+    vec3 under = mix(texture(Sampler1, here / InSize).rgb, texture(Sampler1, beyond / InSize).rgb, crescent);
     vec3 top = texture(Sampler0, front / InSize).rgb;
     vec3 diff = abs(top - texture(Sampler1, front / InSize).rgb);
     float cover = smoothstep(0.004, 0.03, max(diff.r, max(diff.g, diff.b)));
@@ -111,10 +110,11 @@ void main() {
     float len = length(ellipse);
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
 
-    // Behind: pulled from further out, up and down only: bent sideways, slot edges would curl into the lens.
+    // Behind: the crescent follows the outline and thins out toward the sides.
     // On top: magnified, then read from further in, so what reaches the rim is stretched out to it.
-    float kb = Rect.w / BACK_HALF_PT;
-    vec2 back = coord + vec2(0.0, bent.y) * BACK_DISP * kb * a * profile(depth, BACK_BEVEL * kb);
+    float thick = CRESCENT * u * bent.y * bent.y * a;
+    float crescent = (1.0 - smoothstep(thick - 0.35 * u, thick + 0.35 * u, depth)) * smoothstep(0.0, 0.5 * u, thick);
+    vec2 beyond = coord + bent * (depth + CRESCENT_REACH * u);
     vec2 front = Rect.xy + p / mix(1.0, Shape.w, a) - bent * FRONT_DISP * k * a * profile(depth, FRONT_BEVEL * k);
     float reveal = mix(1.0, smoothstep(0.65 * k, 2.0 * k, depth), a);
 
@@ -131,12 +131,12 @@ void main() {
             float st = float(i) * 0.5 - 1.0;
             vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
             vec2 off = dir * split * 0.85 * st;
-            sum += layered(back + off, front + off, reveal) * w;
+            sum += layered(coord + off, beyond + off, crescent, front + off, reveal) * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = layered(back, front, reveal);
+        col = layered(coord, beyond, crescent, front, reveal);
     }
 
     // Edge light from above and below, just inside the outline, in the colour of what is under it.

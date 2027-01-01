@@ -376,26 +376,23 @@ void main() {
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            // Rim as measured on iOS: a thin dark contour, strongest on the sides, and just inside it a bright
-            // hairline along the top and (a little weaker) the bottom, which takes some of the colour next to it.
+            // Rim as measured on iOS' Control Center: a hairline of light right at the edge whose strength follows
+            // the way the edge faces. Full on the top and bottom, about a third at 45 degrees, nothing on the sides,
+            // so it never reads as a drawn frame. A faint tail reaches inwards at the very top and bottom.
             {
                 float px = max(u / 3.0, 0.75); // one framebuffer pixel at GUI scale 3
-                float d = nmerged / px;
-                float up = normal.y; // y points up here
-                float facing = up > 0.0 ? up * up : 0.7 * up * up;
+                float x = max(nmerged / px, 0.0); // depth in pixels of the iOS screenshot
+                float ny2 = clamp(normal.y * normal.y, 0.0, 1.0);
+                float lineK = 0.55 * (1.0 - pow(1.0 - ny2, 3.0)) + 0.45 * pow(ny2, 12.0);
+                float light = lineK * 0.79 * clamp(1.0 - x / 3.6, 0.0, 1.0)
+                        + pow(ny2, 5.0) * 0.35 * exp(-x / 6.0);
                 float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
-                float contour = 1.0 - smoothstep(0.8, 1.8, d);
-                outColor.rgb *= 1.0 - contour * (0.04 + 0.18 * normal.x * normal.x) * min(strength, 1.0);
-                // Brightest at the very edge, then fading inwards: a soft reflection, not a drawn stroke.
-                float line = smoothstep(0.5, 1.1, d) * (1.0 - smoothstep(2.0, 2.9, d));
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
-                // The rim is a reflection, so it is only as bright as what is around it: faint in the dark. The
-                // colour is taken over only where there is enough light for it to mean something.
+                // It takes a little of the colour next to it, where there is enough light for that to mean something.
                 float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
-                float lit = mix(0.45, 1.0, smoothstep(0.03, 0.55, around));
                 vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
                 vec3 rimColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.10 + 0.62 * facing) * strength * lit, 0.0, 0.85));
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(0.66 * light * strength, 0.0, 0.85));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {
@@ -417,7 +414,12 @@ void main() {
             // Glass plate of a result slot whose recipe can't be made (Pattern 1).
             outColor.rgb = mix(outColor.rgb, vec3(1.0, 0.18, 0.18), Smoothings[idx].w);
 
-            float aa = smoothstep(0.001, -0.001, merged);
+            // A trace of shade just outside the sides, where there is no light on the edge.
+            float outPx = merged * inSize.y;
+            if (outPx > 0.0) currentColor *= 1.0 - 0.28 * normal.x * normal.x * (1.0 - smoothstep(0.5, 2.0, outPx));
+
+            // One pixel of anti-aliasing: any wider and it swallows the bright hairline.
+            float aa = clamp(0.5 - outPx, 0.0, 1.0);
             if (Smoothings[idx].x >= 0.0 && aa > 0.5) {
                 underBlur = blurIndex;
                 underTint = tint;

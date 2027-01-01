@@ -83,20 +83,17 @@ void main() {
 
     float px = max(u / 3.0, 0.75);
     float dd = d / px;
-    // Highlights follow the light around the lens, so they stay faint in the dark.
     float around = dot(scene(coord + n * 6.0 * px), vec3(0.2126, 0.7152, 0.0722));
-    float lit = mix(0.35, 1.0, smoothstep(0.03, 0.55, around));
-
-    col = mix(col, vec3(1.0), 0.04 * a * lit);
-    // Bright line just inside the edge, strongest along the top and bottom.
-    float facing = n.y > 0.0 ? n.y * n.y : 0.85 * n.y * n.y;
-    float line = smoothstep(1.0, 2.4, dd) * exp(-max(dd - 2.4, 0.0) / 2.2);
-    col = mix(col, vec3(1.0), a * lit * line * (0.10 + 0.55 * facing));
-    // Wider, fainter sheen that gives the top and bottom their second inner edge.
-    col = mix(col, vec3(1.0), 0.10 * a * lit * lit * facing * exp(-max(dd - 2.4, 0.0) / (3.0 * u / px)));
-    // Thin grey outline.
+    col = mix(col, vec3(1.0), 0.03 * a);
+    // Same edge light as the rest of the glass: top and bottom, fading out towards the sides.
+    float ny2 = clamp(n.y * n.y, 0.0, 1.0);
+    float x = max(dd, 0.0);
+    float lineK = 0.55 * (1.0 - pow(1.0 - ny2, 3.0)) + 0.45 * pow(ny2, 12.0);
+    float light = lineK * 0.79 * clamp(1.0 - x / 3.6, 0.0, 1.0) + pow(ny2, 5.0) * 0.35 * exp(-x / 6.0);
+    col = mix(col, vec3(1.0), 0.66 * a * light);
+    // On bright scenery a thin grey edge on the sides, as around the iOS lens in light mode.
     float contour = 1.0 - smoothstep(0.8, 2.0, dd);
-    col = mix(col, vec3(mix(0.75, 0.25, smoothstep(0.15, 0.6, around))), 0.38 * a * contour);
+    col = mix(col, vec3(0.25), 0.30 * a * contour * (1.0 - ny2) * smoothstep(0.15, 0.6, around));
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;
@@ -164,6 +165,11 @@ public abstract class InGameHudMixin {
 
     @Unique
     private static WidgetStyle mya_glass_gui$plateStyle(boolean menuOpen) {
+        if (GuiPattern.accent()) {
+            // Pattern 3: the bar itself is a flat panel; only the selector is glass.
+            WidgetStyle flat = new WidgetStyle().matte().smoothing(0f).layer(0);
+            return menuOpen ? flat.exactBlurRadius(1) : flat.blurRadius(20);
+        }
         WidgetStyle st = new WidgetStyle().tint(0x000000, 0.3f).layer(0);
         if (menuOpen) {
             st.exactBlurRadius(1).refractionThickness(0.5f).refractionFactor(1.5f).refractionDispersion(0f);

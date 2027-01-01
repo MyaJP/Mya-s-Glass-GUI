@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -91,7 +92,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$spaceGenericHotbar();
     }
 
-    // Pattern 2: the whole GUI is one big glass plate; the slot groups are thin recessed plates (not glass).
+    // The surfaces under the slots; which ones depends on the selected GUI pattern (see GuiPattern).
     // Fallback for screens whose extractBackground does not reach Screen.extractBackground.
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$platesFallback(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
@@ -119,6 +120,24 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
         List<int[]> groups = mya_glass_gui$getSlotGroups();
+        final int grow = 3; // same reach as the 22px highlight (3px around the 16px items)
+        Slot blocked = jp.mya.glassgui.client.ProgressMarks.blockedResultSlot(this.menu);
+
+        // Pattern 1: no big plate; every slot group is a glass plate of its own.
+        if (GuiPattern.plates()) {
+            for (int[] group : groups) {
+                int gw = group[2] - group[0];
+                int gh = group[3] - group[1];
+                boolean red = blocked != null && group[0] == blocked.x && group[1] == blocked.y;
+                ReGlassApi.create(context)
+                        .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, gw - 2 + grow * 2, gh - 2 + grow * 2)
+                        .cornerRadius(6f)
+                        .style(mya_glass_gui$panelStyle(group, gw, gh).wellRed(red ? 0.42f : 0f).layer(2))
+                        .screenSpace()
+                        .render();
+            }
+            return;
+        }
 
         // Big plate: the GUI image area, grown to cover every slot group (+ padding).
         int minX = 0;
@@ -133,14 +152,12 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + minX, this.topPos + minY, maxX - minX, maxY - minY)
-                .cornerRadius(6f)
-                .style(WidgetStyle.create().layer(1))
+                .cornerRadius(GuiPattern.panelRadius())
+                .style(GuiPattern.panel())
                 .screenSpace()
                 .render();
 
-        // Slot groups as recessed plates, same reach as the 22px highlight (3px around the 16px items).
-        final int grow = 3;
-        Slot blocked = jp.mya.glassgui.client.ProgressMarks.blockedResultSlot(this.menu);
+        // Slot groups as recessed plates.
         for (int[] group : groups) {
             int gw = group[2] - group[0];
             int gh = group[3] - group[1];
@@ -148,7 +165,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             ReGlassApi.create(context)
                     .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, gw - 2 + grow * 2, gh - 2 + grow * 2)
                     .cornerRadius(0f)
-                    .style(WidgetStyle.create().well().wellRed(red ? 0.42f : 0f).layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                    .style(GuiPattern.well().wellRed(red ? 0.42f : 0f))
                     .screenSpace()
                     .render();
         }

@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
@@ -30,7 +31,7 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + 58, this.topPos + 12, 112, 62)
                 .cornerRadius(6)
-                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                .style(GuiPattern.inset(WidgetStyle.create().tint(0x000000, 0.14f).layer(1)))
                 .screenSpace()
                 .render();
     }

@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -53,12 +54,12 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
                 mya_glass_gui$setSlotPosition(slot, 181, 120);
             } else if (i >= 5 && i <= 8) {
                 int armorIndex = i - 5;
-                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, 8 + armorIndex % 2 * 24);
+                mya_glass_gui$setSlotPosition(slot, 54 + armorIndex / 2 * 54, GuiPattern.plates() ? armorIndex % 2 * 27 : 8 + armorIndex % 2 * 24);
             } else if (i == 45) {
-                mya_glass_gui$setSlotPosition(slot, 24, 22);
+                mya_glass_gui$setSlotPosition(slot, 24, GuiPattern.plates() ? 14 : 22);
             } else if (i >= 36 && i <= 44) {
                 mya_glass_gui$setSlotPosition(slot, 9 + (i - 36) * 18, 120);
-            } else if (i >= 9 && i <= 35) {
+            } else if (i >= 9 && i <= 35 && !GuiPattern.plates()) {
                 // Same hotbar height (120) and plate extents as the item tabs, so nothing moves when switching tabs.
                 mya_glass_gui$setSlotPosition(slot, 9 + (i - 9) % 9 * 18, 57 + (i - 9) / 9 * 18);
             }
@@ -89,13 +90,14 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         int blobX = x + 1;
         int blobY = y + (top ? 5 : 3);
 
+        boolean hovered = mouseX >= blobX && mouseX < blobX + 24 && mouseY >= blobY && mouseY < blobY + 24;
         ReGlassApi.create(context)
                 .dimensions(blobX, blobY, 24, 24)
                 .cornerRadius(12)
                 .hover(selected ? 1f : 0f)
-                .style(WidgetStyle.create()
+                .style(GuiPattern.tab(selected || hovered, WidgetStyle.create()
                         .tint(0x000000, selected ? 0.22f : 0.12f)
-                        .layer(selected ? 3 : 2))
+                        .layer(selected ? 3 : 2)))
                 .screenSpace()
                 .render();
 
@@ -120,6 +122,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @Unique
     private int mya_glass_gui$plateMinY() {
         int min = 0;
+        if (GuiPattern.plates()) {
+            return min; // no big plate: the tabs sit right at the image edges
+        }
         for (Slot slot : this.menu.slots) {
             if (slot.isActive() && slot.x > -100 && slot.x < this.imageWidth + 100 && slot.y > -100 && slot.y < 600) {
                 min = Math.min(min, slot.y - 1 - 7);
@@ -131,6 +136,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @Unique
     private int mya_glass_gui$plateMaxY() {
         int max = this.imageHeight;
+        if (GuiPattern.plates()) {
+            return max;
+        }
         for (Slot slot : this.menu.slots) {
             if (slot.isActive() && slot.x > -100 && slot.x < this.imageWidth + 100 && slot.y > -100 && slot.y < 600) {
                 max = Math.max(max, slot.y + 17 + 5);

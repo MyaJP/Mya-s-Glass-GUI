@@ -46,5 +46,9 @@
   "mya_glass_gui.config.sliders": "スライダー",
   "mya_glass_gui.config.smoothing": "スムージング",
   "mya_glass_gui.config.tint_alpha": "ティントの濃さ",
-  "mya_glass_gui.config.tinted": "ティント"
+  "mya_glass_gui.config.tinted": "ティント",
+  "mya_glass_gui.config.gui_pattern": "GUIパターン",
+  "mya_glass_gui.config.pattern_1": "1（スロット群がガラス）",
+  "mya_glass_gui.config.pattern_2": "2（大きなガラス板）",
+  "mya_glass_gui.config.pattern_3": "3（操作点だけガラス）"
 }

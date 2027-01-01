@@ -55,6 +55,12 @@ public class ReGlassConfig {
     /** Glass look: 0 = Regular, 1 = Clear (more transparent), 2 = Tinted (frostier, more opaque). */
     public int glassStyle = 0;
 
+    /**
+     * GUI design: 1 = a glass plate per slot group, 2 = one big glass plate with flat slot wells,
+     * 3 = flat frosted panels, Liquid Glass only where you are interacting.
+     */
+    public int guiPattern = 3;
+
     private ReGlassConfig() {}
 
     /** A fresh instance holding every default value (used by the config screen's reset buttons). */

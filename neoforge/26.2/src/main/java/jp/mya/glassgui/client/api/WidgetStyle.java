@@ -4,7 +4,8 @@ import jp.mya.glassgui.client.runtime.ReGlassAnim;
 
 public class WidgetStyle {
 
-    private boolean well;
+    /** 0 = Liquid Glass, 1 = dark well, 2 = matte (frosted, no refraction) panel, 3 = light well on a matte panel. */
+    private int surface;
     private float wellRed;
     private boolean hasTint;
     private int tintColor;
@@ -64,8 +65,10 @@ public class WidgetStyle {
 
     public WidgetStyle tint(int color, float alpha) { this.hasTint = true; this.tintColor = color; this.tintAlpha = alpha; return this; }
     public WidgetStyle smoothing(float factor) { this.hasSmoothing = true; this.smoothingFactor = factor; return this; }
-    public WidgetStyle well() { this.well = true; return this; }
-    public boolean isWell() { return well; }
+    public WidgetStyle well() { this.surface = 1; return this; }
+    public WidgetStyle matte() { this.surface = 2; return this; }
+    public WidgetStyle lightWell() { this.surface = 3; return this; }
+    public int getSurface() { return surface; }
     /** Red wash (0..1) over a slot well, e.g. a result slot whose recipe can't be made. */
     public WidgetStyle wellRed(float amount) { this.wellRed = amount; return this; }
     public float getWellRed() { return wellRed; }

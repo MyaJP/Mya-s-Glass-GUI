@@ -59,6 +59,14 @@ public class ReGlassConfigScreen extends Screen {
         addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.features.enableRedesign = def.features.enableRedesign);
         y += widgetHeight + gap;
 
+        Button guiPatternButton = Button.builder(getGuiPatternText(cfg.guiPattern), button -> {
+            cfg.guiPattern = cfg.guiPattern % 3 + 1;
+            button.setMessage(getGuiPatternText(cfg.guiPattern));
+        }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
+        addPositionedWidget(guiPatternButton, y).active = cfg.features.enableRedesign;
+        addResetButton(widgetX + ctrlWidth + 4, y, () -> cfg.guiPattern = def.guiPattern);
+        y += widgetHeight + gap;
+
         Button enableButtonsButton = Button.builder(getFeatureText("Buttons", cfg.features.buttons), button -> {
             cfg.features.buttons = !cfg.features.buttons;
             button.setMessage(getFeatureText("Buttons", cfg.features.buttons));
@@ -271,6 +279,10 @@ public class ReGlassConfigScreen extends Screen {
 
     private Component getEnableRedesignText() {
         return Component.empty().append(t("ReGlass Redesign")).append(": ").append(ReGlassConfig.INSTANCE.features.enableRedesign ? Component.translatable("options.on") : Component.translatable("options.off"));
+    }
+
+    private static Component getGuiPatternText(int pattern) {
+        return Component.empty().append(t("GUI Pattern")).append(": ").append(t("Pattern " + pattern));
     }
 
     private static Component getGlassStyleText(int style) {

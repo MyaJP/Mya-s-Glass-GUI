@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.widgets;
 
+import jp.mya.glassgui.client.GuiPattern;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -514,9 +515,9 @@ public abstract class DrawContextMixin {
                     .dimensions(cx - size / 2, cy - size / 2, size, size)
                     .cornerRadius(size * 0.5f)
                     .hover(selected ? 1f : 0f)
-                    .style(WidgetStyle.create()
+                    .style(GuiPattern.tab(selected, WidgetStyle.create()
                             .tint(0x000000, selected ? 0.22f : 0.12f)
-                            .layer(selected ? 3 : 2))
+                            .layer(selected ? 3 : 2)))
                     .screenSpace()
                     .render();
             return true;
@@ -629,7 +630,8 @@ public abstract class DrawContextMixin {
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
                 .cornerRadius(6)
-                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                .hover(GuiPattern.plates() && highlighted ? 1f : 0f)
+                .style(GuiPattern.inset(WidgetStyle.create().tint(0x000000, 0.16f).layer(3)))
                 .screenSpace()
                 .render();
     }

@@ -114,6 +114,56 @@ vec4 sampleBlur(int idx, vec2 uv) {
     return texture(Sampler5, uv);
 }
 
+// Composites one flat surface over "under" at framebuffer position q.
+// Smoothings.y: 1 = dark well, 2 = matte panel, 3 = light well; .z = 18 GUI px; .w = red wash.
+vec3 applyFlat(int idx, vec2 q, vec2 inSize, vec3 under) {
+    float kind = Smoothings[idx].y;
+    vec4 wr = Rects[idx];
+    float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
+    vec2 hs = 0.5 * wr.zw;
+    vec2 pc = q - wr.xy - hs;
+    bool matte = kind > 1.5 && kind < 2.5;
+    // Panels and tabs keep their own corner radius; wells are always 6 GUI px.
+    float rr = matte ? min(Rads[idx].x, min(hs.x, hs.y)) : min(6.0 * u, min(hs.x, hs.y));
+    float d = wellSdf(pc, hs, rr);
+    float cov = clamp(0.5 - d, 0.0, 1.0);
+    if (cov <= 0.0) return under;
+    if (matte) {
+        // Frosted and dark, so that white text stays readable over sky or snow.
+        vec3 frost = sampleBlur(int(Extra0[idx].x + 0.5), q / inSize).rgb;
+        frost = mix(frost, vec3(0.11, 0.11, 0.12), 0.62);
+        float hair = 1.0 - clamp(abs(d + 0.35 * u) / (0.35 * u) - 0.4, 0.0, 1.0);
+        frost = mix(frost, vec3(1.0), 0.14 * hair);
+        return mix(under, frost, cov);
+    }
+    if (kind > 2.5) {
+        under = mix(under, vec3(1.0), 0.085 * cov);
+    } else {
+        under = mix(under, vec3(0.0), 0.34 * cov);
+    }
+    // Result slot whose recipe can't be made: red wash, same rounded shape.
+    return mix(under, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
+}
+
+// What a glass widget refracts at q: the blurred screen, plus any Pattern 3 panel and wells lying there.
+vec3 underGlass(int blurIndex, vec2 uvq, vec2 inSize) {
+    vec3 seen = sampleBlur(blurIndex, uvq).rgb;
+    vec2 q = uvq * inSize;
+    int n = int(Count + 0.5);
+    bool onPanel = false;
+    for (int i = 0; i < MAX_WIDGETS; i++) {
+        if (i >= n) break;
+        float kind = Smoothings[i].y;
+        if (kind < 1.5) continue;
+        vec2 rel = q - Rects[i].xy;
+        if (rel.x < 0.0 || rel.y < 0.0 || rel.x > Rects[i].z || rel.y > Rects[i].w) continue;
+        if (kind < 2.5) onPanel = true;
+        else if (!onPanel) continue;
+        seen = applyFlat(i, q, inSize, seen);
+    }
+    return seen;
+}
+
 SDFResult fieldWidgets(vec2 p, vec2 inSize, vec2 fragCoord, float layer) {
     int n = int(Count + 0.5);
     if (n == 0) return SDFResult(1e6, vec2(0.0), 1.0, -1);
@@ -266,21 +316,9 @@ void main() {
             int idx = f.index;
             if (idx < 0) continue;
 
-            // Slot plate (not glass): one thin recessed plate per slot group, smooth and resolution-independent.
+            // Flat surfaces (not glass): slot wells and Pattern 3's frosted panels.
             if (Smoothings[idx].y > 0.5) {
-                vec4 wr = Rects[idx];
-                float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
-                vec2 hs = 0.5 * wr.zw;
-                vec2 pc = coord - wr.xy - hs;
-                float rr0 = min(6.0 * u, min(hs.x, hs.y));
-                float dwell = wellSdf(pc, hs, rr0);
-                float cov = clamp(0.5 - dwell, 0.0, 1.0);
-                if (cov > 0.0) {
-                    // One flat, darker tone (no edge shading).
-                    currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
-                    // Result slot whose recipe can't be made: red wash, same rounded shape.
-                    currentColor = mix(currentColor, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
-                }
+                currentColor = applyFlat(idx, coord, inSize, currentColor);
                 continue;
             }
 
@@ -326,16 +364,16 @@ void main() {
             if (nmerged >= refThickness) edgeFactor = 0.0;
 
             vec2 refrOffset = -normal * edgeFactor * 0.08 * mix(1.0, 0.55, large) * vec2(inSize.y / inSize.x, 1.0);
-            vec4 blurred = sampleBlur(blurIndex, uvPix + refrOffset);
+            vec4 blurred = vec4(underGlass(blurIndex, uvPix + refrOffset, inSize), 1.0);
 
             vec4 dispPixel;
             {
                 const float NR = 0.985;
                 const float NG = 1.000;
                 const float NB = 1.015;
-                dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NR - 1.0) * refDisp)).r;
-                dispPixel.g = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NG - 1.0) * refDisp)).g;
-                dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - (NB - 1.0) * refDisp)).b;
+                dispPixel.r = underGlass(blurIndex, uvPix + refrOffset * (1.0 - (NR - 1.0) * refDisp), inSize).r;
+                dispPixel.g = underGlass(blurIndex, uvPix + refrOffset * (1.0 - (NG - 1.0) * refDisp), inSize).g;
+                dispPixel.b = underGlass(blurIndex, uvPix + refrOffset * (1.0 - (NB - 1.0) * refDisp), inSize).b;
                 dispPixel.a = 1.0;
             }
 
@@ -393,6 +431,9 @@ void main() {
                 vec3 lightTint = mix(vec3(1.0), tint.rgb, tint.a * 0.15);
                 outColor.rgb = mix(outColor.rgb, lightTint, clamp(illumination, 0.0, 0.16));
             }
+
+            // Glass plate of a result slot whose recipe can't be made (Pattern 1).
+            outColor.rgb = mix(outColor.rgb, vec3(1.0, 0.18, 0.18), Smoothings[idx].w);
 
             float aa = smoothstep(0.001, -0.001, merged);
             currentColor = mix(currentColor, outColor.rgb, aa);

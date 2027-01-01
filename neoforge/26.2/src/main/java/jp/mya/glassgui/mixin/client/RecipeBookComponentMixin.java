@@ -1,5 +1,6 @@
 package jp.mya.glassgui.mixin.client;
 
+import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,16 +37,17 @@ public abstract class RecipeBookComponentMixin {
         // Centred on the recipe content (x+73.5) and 4px clear of the container so the two black rims do not merge.
         ReGlassApi.create(context)
                 .dimensions(x + 3, y, 140, 166)
-                .cornerRadius(6)
-                .style(WidgetStyle.create().layer(1))
+                .cornerRadius(GuiPattern.panelRadius())
+                .style(GuiPattern.panel())
                 .screenSpace()
                 .render();
 
         // The 5x4 recipe grid sits on one recessed plate (like the slot groups), not on separate glass cells.
+        boolean plates = GuiPattern.plates();
         ReGlassApi.create(context)
-                .dimensions(x + 12, y + 32, 122, 97)
-                .cornerRadius(0f)
-                .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
+                .dimensions(x + (plates ? 7 : 12), y + (plates ? 28 : 32), plates ? 132 : 122, plates ? 105 : 97)
+                .cornerRadius(plates ? 6f : 0f)
+                .style(GuiPattern.inset(WidgetStyle.create().layer(2)))
                 .screenSpace()
                 .render();
     }

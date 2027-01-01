@@ -6,12 +6,15 @@ package jp.mya.glassgui.client.lens;
  * Positions are screen space GUI pixels.
  */
 public final class SlotLens {
-    private static final SlotLens INSTANCE = new SlotLens();
-    public static SlotLens get() { return INSTANCE; }
-
     /** Half size of the resting lens in GUI pixels: a capsule a little wider than tall, as the iOS lens is. */
-    private static final float HALF_W = 14f;
-    private static final float HALF_H = 12f;
+    private static final SlotLens INSTANCE = new SlotLens(14f, 12f);
+    /** The HUD hotbar's: no taller than the bar, which sits on the bottom edge of the screen. */
+    private static final SlotLens HOTBAR = new SlotLens(14f, 11f);
+
+    public static SlotLens get() { return INSTANCE; }
+    public static SlotLens hotbar() { return HOTBAR; }
+
+    private final float restHalfW, restHalfH;
     private static final float OMEGA = 26f;
     private static final float ZETA = 0.78f;
 
@@ -22,7 +25,10 @@ public final class SlotLens {
     private float presence, press;
     private float missing;
 
-    private SlotLens() {}
+    private SlotLens(float halfW, float halfH) {
+        restHalfW = halfW;
+        restHalfH = halfH;
+    }
 
     /** Called while the screen is extracted, for the slot or recipe cell under the cursor. */
     public void target(float centerX, float centerY) {
@@ -78,7 +84,7 @@ public final class SlotLens {
 
     private static float stretch(float velocity) { return Math.min(7f, Math.abs(velocity) * 0.018f); }
 
-    public float halfWidth() { return HALF_W * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
+    public float halfWidth() { return restHalfW * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
 
-    public float halfHeight() { return HALF_H * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
+    public float halfHeight() { return restHalfH * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
 }

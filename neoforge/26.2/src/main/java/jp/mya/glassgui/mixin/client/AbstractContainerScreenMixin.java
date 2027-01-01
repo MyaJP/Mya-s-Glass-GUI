@@ -103,6 +103,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         float dt = (float) jp.mya.glassgui.client.LiquidGlassUniforms.get().getFrameDeltaSeconds();
         if (jp.mya.glassgui.client.lens.SlotLens.get().update(this, dt, pressed)) {
             var state = ((jp.mya.glassgui.mixin.accessor.DrawContextAccessor) context).getGuiRenderState();
+            jp.mya.glassgui.client.lens.SlotLensPass.active = jp.mya.glassgui.client.lens.SlotLens.get();
             ((jp.mya.glassgui.client.lens.LensStrata) state).mya_glass_gui$lensBeforeNextStratum();
         }
     }

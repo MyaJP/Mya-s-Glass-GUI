@@ -54,7 +54,14 @@ float profile(float depth, float bevel) {
 
 // Backdrop at `here` (inside the crescent, at `beyond` instead) with the contents read at `front` laid over it.
 vec3 layered(vec2 here, vec2 beyond, float crescent, vec2 front, float reveal) {
-    vec3 under = mix(texture(Sampler1, here / InSize).rgb, texture(Sampler1, beyond / InSize).rgb, crescent);
+    // The crescent takes the middle one of three samples along the way out, so that a hairline just beyond the rim
+    // (the edge of the hotbar) does not show up as a speck where the crescent crosses it.
+    vec2 outward = normalize(beyond - here) * Shape.y;
+    vec3 near = texture(Sampler1, (beyond - 0.7 * outward) / InSize).rgb;
+    vec3 mid = texture(Sampler1, (beyond + 0.3 * outward) / InSize).rgb;
+    vec3 far = texture(Sampler1, (beyond + 1.3 * outward) / InSize).rgb;
+    vec3 past = max(min(near, mid), min(max(near, mid), far));
+    vec3 under = mix(texture(Sampler1, here / InSize).rgb, past, crescent);
     vec3 top = texture(Sampler0, front / InSize).rgb;
     vec3 diff = abs(top - texture(Sampler1, front / InSize).rgb);
     float cover = smoothstep(0.004, 0.03, max(diff.r, max(diff.g, diff.b)));

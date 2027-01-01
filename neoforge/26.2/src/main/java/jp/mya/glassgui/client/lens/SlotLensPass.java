@@ -28,6 +28,8 @@ public final class SlotLensPass {
     public static Runnable boundary;
     /** Same, for the stratum where the slot contents start. */
     public static Runnable backdropBoundary;
+    /** The lens drawn at that stratum: a screen's slot lens, or the HUD hotbar's. Set by whoever asks for the stratum. */
+    public static SlotLens active = SlotLens.get();
 
     private static RenderPipeline pipeline;
     private static GpuTexture copy;
@@ -89,7 +91,7 @@ public final class SlotLensPass {
         var encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.copyTextureToTexture(main.getColorTexture(), copy, 0, 0, 0, 0, 0, main.width, main.height);
 
-        SlotLens lens = SlotLens.get();
+        SlotLens lens = active;
         float scale = (float) mc.getWindow().getGuiScale();
         try (var map = samplerInfo.map(false, true)) {
             Std140Builder.intoBuffer(map.data()).putVec2(main.width, main.height).putVec2(main.width, main.height);

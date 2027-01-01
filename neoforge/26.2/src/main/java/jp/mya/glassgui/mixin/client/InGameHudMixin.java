@@ -23,6 +23,11 @@ import jp.mya.glassgui.client.LiquidGlassUniforms;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
+import jp.mya.glassgui.client.lens.HeldDecorations;
+import jp.mya.glassgui.client.lens.LensStrata;
+import jp.mya.glassgui.client.lens.SlotLens;
+import jp.mya.glassgui.client.lens.SlotLensPass;
+import jp.mya.glassgui.mixin.accessor.DrawContextAccessor;
 
 @Mixin(Hud.class)
 public abstract class InGameHudMixin {
@@ -118,11 +123,14 @@ public abstract class InGameHudMixin {
 
         int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
 
-        ReGlassApi.create(context)
-                .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
-                .cornerRadius(6f)
-                .style(mya_glass_gui$selectorStyle(false))
-                .render();
+        // Behind a menu the selection stays a piece of glass; otherwise it is the slot lens, drawn over the items below.
+        if (menuOpen) {
+            ReGlassApi.create(context)
+                    .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
+                    .cornerRadius(6f)
+                    .style(mya_glass_gui$selectorStyle(false))
+                    .render();
+        }
 
         ItemStack offHandStack = player.getOffhandItem();
         int offhandX = 0;
@@ -154,12 +162,40 @@ public abstract class InGameHudMixin {
         if (menuOpen) {
             // Items go above the glass, drawn once the menu has pinned the glass pass (clipped around menu widgets).
             LiquidGlassUniforms.get().pendingHudItems = drawItems;
+            LiquidGlassUniforms.get().tryApplyBlur(context);
         } else {
-            drawItems.accept(context);
+            // The glass pass first (plate under the items), then the items, then the lens over them.
+            LiquidGlassUniforms.get().tryApplyBlur(context);
+            mya_glass_gui$drawUnderLens(context, drawItems, x + 11 + selectedSlot * 20, offhandY + 11, (float) deltaSeconds);
         }
-
-        LiquidGlassUniforms.get().tryApplyBlur(context);
         LiquidGlassUniforms.get().deferPin = false;
+    }
+
+    /** Draws the hotbar items with the slot lens on the selected slot, gliding there as the selection changes. */
+    @Unique
+    private void mya_glass_gui$drawUnderLens(GuiGraphicsExtractor context,
+                                             java.util.function.Consumer<GuiGraphicsExtractor> drawItems,
+                                             int centerX, int centerY, float deltaSeconds) {
+        SlotLens lens = SlotLens.hotbar();
+        lens.target(centerX, centerY);
+        if (!lens.update(this, deltaSeconds, false)) {
+            drawItems.accept(context);
+            return;
+        }
+        LensStrata strata = (LensStrata) ((DrawContextAccessor) context).getGuiRenderState();
+        strata.mya_glass_gui$backdropBeforeNextStratum();
+        HeldDecorations.start();
+        List<java.util.function.Consumer<GuiGraphicsExtractor>> decorations;
+        try {
+            drawItems.accept(context);
+        } finally {
+            decorations = HeldDecorations.take();
+        }
+        SlotLensPass.active = lens;
+        strata.mya_glass_gui$lensBeforeNextStratum();
+        for (var decoration : decorations) {
+            decoration.accept(context);
+        }
     }
 
     @Unique

@@ -92,7 +92,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         mya_glass_gui$spaceGenericHotbar();
     }
 
-    // The surfaces under the slots; which ones depends on the selected GUI pattern (see GuiPattern).
+    // Pattern 2: the whole GUI is one big glass plate; the slot groups are thin recessed plates (not glass).
     // Fallback for screens whose extractBackground does not reach Screen.extractBackground.
     @Inject(method = "extractContents", at = @At("HEAD"), require = 0)
     private void mya_glass_gui$platesFallback(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
@@ -152,8 +152,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
         ReGlassApi.create(context)
                 .dimensions(this.leftPos + minX, this.topPos + minY, maxX - minX, maxY - minY)
-                .cornerRadius(GuiPattern.panelRadius())
-                .style(GuiPattern.panel())
+                .cornerRadius(6f)
+                .style(WidgetStyle.create().layer(1))
                 .screenSpace()
                 .render();
 
@@ -165,7 +165,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             ReGlassApi.create(context)
                     .dimensions(this.leftPos + group[0] - grow, this.topPos + group[1] - grow, gw - 2 + grow * 2, gh - 2 + grow * 2)
                     .cornerRadius(0f)
-                    .style(GuiPattern.well().wellRed(red ? 0.42f : 0f))
+                    .style(WidgetStyle.create().well().wellRed(red ? 0.42f : 0f).layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                     .screenSpace()
                     .render();
         }
@@ -179,7 +179,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
 
         if (!mya_glass_gui$isPlayerInventory()) {
-            context.text(this.font, this.title, mya_glass_gui$labelX(this.titleLabelX), mya_glass_gui$labelY(this.titleLabelY), GuiPattern.labelColor(), GuiPattern.labelShadow());
+            context.text(this.font, this.title, mya_glass_gui$labelX(this.titleLabelX), mya_glass_gui$labelY(this.titleLabelY), 0xFFFFFFFF, true);
         }
         ci.cancel();
     }

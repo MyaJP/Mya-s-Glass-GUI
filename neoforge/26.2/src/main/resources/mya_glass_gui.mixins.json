@@ -32,7 +32,6 @@
     "client.MerchantScreenMixin",
     "client.OptionsMixin",
     "client.RecipeBookComponentMixin",
-    "client.RecipeBookPageMixin",
     "client.RecipeBookTabButtonMixin",
     "client.ScreenMixin",
     "client.ShulkerBoxBlockMixin",

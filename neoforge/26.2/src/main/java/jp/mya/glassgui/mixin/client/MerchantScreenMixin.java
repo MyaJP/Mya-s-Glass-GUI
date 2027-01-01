@@ -1,6 +1,5 @@
 package jp.mya.glassgui.mixin.client;
 
-import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -47,10 +46,10 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         }
 
         int titleWidth = this.font.width(titleText);
-        context.text(this.font, titleText, 49 + this.imageWidth / 2 - titleWidth / 2, mya_glass_gui$labelY(6), GuiPattern.labelColor(), GuiPattern.labelShadow());
+        context.text(this.font, titleText, 49 + this.imageWidth / 2 - titleWidth / 2, mya_glass_gui$labelY(6), 0xFFFFFFFF, true);
 
         int tradesWidth = this.font.width(TRADES_LABEL);
-        context.text(this.font, TRADES_LABEL, 53 - tradesWidth / 2, mya_glass_gui$labelY(6), GuiPattern.labelColor(), GuiPattern.labelShadow());
+        context.text(this.font, TRADES_LABEL, 53 - tradesWidth / 2, mya_glass_gui$labelY(6), 0xFFFFFFFF, true);
         ci.cancel();
     }
 

@@ -340,7 +340,7 @@ public final class LiquidGlassUniforms {
             for (int i = 0; i < MAX_WIDGETS; i++) {
                 if (i < renderWidgets.size()) {
                     WidgetStyle s = renderWidgets.get(i).style();
-                    b.putVec4(s.getSmoothing(), s.getSurface(), 18f * scale, s.getWellRed());
+                    b.putVec4(s.getSmoothing(), s.isWell() ? 1f : 0f, 18f * scale, s.getWellRed());
                 } else b.putVec4(0f, 0f, 0f, 0f);
             }
 

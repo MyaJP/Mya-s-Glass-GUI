@@ -15,9 +15,7 @@ import net.minecraft.world.inventory.Slot;
  * signs are baked into those background textures. This redraws them between the (possibly moved) slots.
  */
 public final class ProgressMarks {
-    private static int fill() {
-        return GuiPattern.accent() ? 0x993C3C43 : 0xA6FFFFFF;
-    }
+    private static final int FILL = 0xA6FFFFFF;
 
     /** Centre of the arrow drawn this frame, or MIN_VALUE if none. */
     public static int arrowCx = Integer.MIN_VALUE;
@@ -98,16 +96,16 @@ public final class ProgressMarks {
     }
 
     private static void arrow(GuiGraphicsExtractor g, int x0, int x1, int cy) {
-        g.fill(x0, cy - 1, x1 - 6, cy + 2, fill());
+        g.fill(x0, cy - 1, x1 - 6, cy + 2, FILL);
         for (int k = 0; k < 6; k++) {
-            g.fill(x1 - 6 + k, cy - (5 - k), x1 - 5 + k, cy + (5 - k) + 1, fill());
+            g.fill(x1 - 6 + k, cy - (5 - k), x1 - 5 + k, cy + (5 - k) + 1, FILL);
         }
     }
 
     private static void plus(GuiGraphicsExtractor g, int cx, int cy) {
         // Even sizes (10px long, 2px thick) so the plus is centred exactly on (cx, cy).
-        g.fill(cx - 5, cy - 1, cx + 5, cy + 1, fill());
-        g.fill(cx - 1, cy - 5, cx + 1, cy - 1, fill());
-        g.fill(cx - 1, cy + 1, cx + 1, cy + 5, fill());
+        g.fill(cx - 5, cy - 1, cx + 5, cy + 1, FILL);
+        g.fill(cx - 1, cy - 5, cx + 1, cy - 1, FILL);
+        g.fill(cx - 1, cy + 1, cx + 1, cy + 5, FILL);
     }
 }

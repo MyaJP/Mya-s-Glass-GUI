@@ -39,9 +39,6 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
 
         this.searchBox.setY(this.topPos + 4);
-        if (GuiPattern.accent()) {
-            this.searchBox.setTextColor(GuiPattern.INK);
-        }
     }
 
     @Inject(method = "selectTab", at = @At("TAIL"))
@@ -93,14 +90,13 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         int blobX = x + 1;
         int blobY = y + (top ? 5 : 3);
 
-        boolean hovered = mouseX >= blobX && mouseX < blobX + 24 && mouseY >= blobY && mouseY < blobY + 24;
         ReGlassApi.create(context)
                 .dimensions(blobX, blobY, 24, 24)
                 .cornerRadius(12)
                 .hover(selected ? 1f : 0f)
-                .style(GuiPattern.tab(selected || hovered, WidgetStyle.create()
+                .style(WidgetStyle.create()
                         .tint(0x000000, selected ? 0.22f : 0.12f)
-                        .layer(selected ? 3 : 2)))
+                        .layer(selected ? 3 : 2))
                 .screenSpace()
                 .render();
 
@@ -116,7 +112,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
 
         if (selectedTab.showTitle()) {
-            context.text(this.font, selectedTab.getDisplayName(), 8, 4, GuiPattern.labelColor(), GuiPattern.labelShadow());
+            context.text(this.font, selectedTab.getDisplayName(), 8, 4, 0xFFFFFFFF, true);
         }
         ci.cancel();
     }

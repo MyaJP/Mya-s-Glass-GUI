@@ -60,7 +60,7 @@ public class ReGlassConfigScreen extends Screen {
         y += widgetHeight + gap;
 
         Button guiPatternButton = Button.builder(getGuiPatternText(cfg.guiPattern), button -> {
-            cfg.guiPattern = cfg.guiPattern % 3 + 1;
+            cfg.guiPattern = cfg.guiPattern == 1 ? 2 : 1;
             button.setMessage(getGuiPatternText(cfg.guiPattern));
         }).bounds(widgetX, y, ctrlWidth, widgetHeight).build();
         addPositionedWidget(guiPatternButton, y).active = cfg.features.enableRedesign;

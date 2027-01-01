@@ -49,6 +49,5 @@
   "mya_glass_gui.config.tinted": "Tinted",
   "mya_glass_gui.config.gui_pattern": "GUI Pattern",
   "mya_glass_gui.config.pattern_1": "1 (glass slot plates)",
-  "mya_glass_gui.config.pattern_2": "2 (one glass pane)",
-  "mya_glass_gui.config.pattern_3": "3 (glass accents)"
+  "mya_glass_gui.config.pattern_2": "2 (one glass pane)"
 }

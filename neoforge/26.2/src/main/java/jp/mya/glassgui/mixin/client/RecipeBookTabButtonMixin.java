@@ -1,6 +1,5 @@
 package jp.mya.glassgui.mixin.client;
 
-import jp.mya.glassgui.client.GuiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
@@ -40,9 +39,9 @@ public abstract class RecipeBookTabButtonMixin {
                 .dimensions(cx - size / 2, cy - size / 2, size, size)
                 .cornerRadius(size * 0.5f)
                 .hover(this.selected ? 1f : 0f)
-                .style(GuiPattern.tab(this.selected || self.isHovered(), WidgetStyle.create()
+                .style(WidgetStyle.create()
                         .tint(0x000000, this.selected ? 0.22f : 0.12f)
-                        .layer(this.selected ? 3 : 2)))
+                        .layer(this.selected ? 3 : 2))
                 .screenSpace()
                 .render();
 

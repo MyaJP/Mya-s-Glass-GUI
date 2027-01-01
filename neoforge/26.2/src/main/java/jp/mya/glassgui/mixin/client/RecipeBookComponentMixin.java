@@ -37,8 +37,8 @@ public abstract class RecipeBookComponentMixin {
         // Centred on the recipe content (x+73.5) and 4px clear of the container so the two black rims do not merge.
         ReGlassApi.create(context)
                 .dimensions(x + 3, y, 140, 166)
-                .cornerRadius(GuiPattern.panelRadius())
-                .style(GuiPattern.panel())
+                .cornerRadius(6)
+                .style(WidgetStyle.create().layer(1))
                 .screenSpace()
                 .render();
 
@@ -70,9 +70,6 @@ public abstract class RecipeBookComponentMixin {
                 if (o instanceof EditBox box) {
                     box.setX(xo + 17);
                     box.setWidth(82);
-                    if (GuiPattern.accent()) {
-                        box.setTextColor(GuiPattern.INK);
-                    }
                 } else if (o instanceof AbstractWidget w && w.getX() == xo + 110) {
                     w.setX(xo + 103);
                 }

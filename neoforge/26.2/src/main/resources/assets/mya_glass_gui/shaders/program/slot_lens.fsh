@@ -1,8 +1,9 @@
 #version 150
 // The slot highlight as the lifted lens of an iOS tab bar (_UILiquidLensView): clear glass, no tint and no blur.
-// It bends two layers. Behind, everything under the lens is read from further out, more toward the rim, so the edge of
-// the bar shows inside the lens, bowed with its shape. On top, the items are magnified and read from further in
-// near the rim, so they flare outward as the lens moves across them; at rest they sit clear of that band.
+// It bends two layers. Behind, everything under the lens is read from further out just inside the rim, so the edge of
+// the bar shows inside the lens: moved inward across the middle, curling back out to the rim at both ends. On top, the
+// items are magnified and read from further in near the rim, so they flare outward as the lens moves across them; at
+// rest they sit clear of that band.
 // Red and blue split across the outer band of both. Values: liquid_glass_widgets (IndicatorLensOptics), MIT.
 // Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
@@ -26,10 +27,13 @@ out vec4 fragColor;
 const float LENS_HALF_PT = 36.8;
 const float FRONT_DISP = 17.5;   // contents: read this far further in at the rim
 const float FRONT_BEVEL = 11.2;
-// Backdrop: read this share further out from the centre at the rim, so that straight lines behind the lens bow with its
-// shape. iOS reads 9 pt out along the rim normal, which on a lens this small, mostly filled by its item, looks like no
-// bend at all. Samples stop this many GUI px outside the lens (iOS repeats the edge of its capture there).
-const float BACK_BEND = 0.6;
+// Backdrop: each side of the lens reads further out along its own axis. The reach rises from nothing at the rim, peaks
+// just inside it and is gone deeper in, and fades toward the corners. So a straight edge behind the lens stays almost
+// flat across the middle and curls outward toward the rim at both ends, as in device screenshots. Points of the iOS lens.
+const float BACK_DISP = 11.0;
+const float BACK_RISE = 5.0;
+const float BACK_BEVEL = 28.0;
+// Samples stop this many GUI px outside the lens (iOS repeats the edge of its capture there).
 const float BACK_MARGIN = 1.0;
 const float SPLIT = 3.0;
 const float SPLIT_BAND = 14.0;
@@ -125,9 +129,12 @@ void main() {
     vec2 warped = coord - bent * FRONT_DISP * kc * a * profile(depth, FRONT_BEVEL * kc);
     float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), a);
     vec2 rel = p / max(Rect.zw, vec2(1.0));
-    vec2 rel4 = rel * rel * rel * rel;
-    float rho = min(pow(rel4.x + rel4.y, 0.25), 1.0); // 0 at the centre, 1 at the rim, following the lens' shape
-    vec2 back = coord + p * BACK_BEND * a * rho * rho;
+    vec2 inner = Rect.zw - abs(p); // how far inside the side that each axis crosses
+    vec2 lift = smoothstep(vec2(0.0), vec2(BACK_RISE * k), inner)
+              * (1.0 - smoothstep(vec2(BACK_RISE * k), vec2(BACK_BEVEL * k), inner));
+    vec2 along = abs(rel.yx); // how far along that side, 0 in its middle
+    vec2 taper = clamp(1.0 - along * along * along, 0.0, 1.0);
+    vec2 back = coord + sign(p) * BACK_DISP * k * a * lift * taper;
     float others = max(motion, clamp(distance(Rect.xy, Grid.xy) / (4.0 * u), 0.0, 1.0));
 
     vec3 col;

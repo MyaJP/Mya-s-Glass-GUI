@@ -46,7 +46,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         context.text(this.font, titleText, 49 + this.imageWidth / 2 - titleWidth / 2, mya_glass_gui$labelY(6), 0xFFFFFFFF, true);
 
         int tradesWidth = this.font.width(TRADES_LABEL);
-        context.text(this.font, TRADES_LABEL, 53 - tradesWidth / 2, mya_glass_gui$labelY(6), 0xFFFFFFFF, true);
+        context.text(this.font, TRADES_LABEL, 49 - tradesWidth / 2, mya_glass_gui$labelY(6), 0xFFFFFFFF, true);
         ci.cancel();
     }
 

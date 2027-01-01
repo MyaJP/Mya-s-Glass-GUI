@@ -82,6 +82,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             mya_glass_gui$spaceBrewingStandSlots();
         } else if (this.menu instanceof GrindstoneMenu) {
             mya_glass_gui$spaceGrindstoneSlots();
+        } else if (this.menu instanceof MerchantMenu) {
+            mya_glass_gui$centerMerchantSlots();
         } else if (this.menu instanceof LoomMenu) {
             mya_glass_gui$spaceLoomSlots();
         } else if (this.menu instanceof EnchantmentMenu) {
@@ -505,6 +507,18 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Unique
     private void mya_glass_gui$spaceBeaconSlots() {
         mya_glass_gui$setSlotPosition(0, 143, 107);
+    }
+
+    // Vanilla's payment + result slots sit 1px left of the title and XP bar above them.
+    @Unique
+    private void mya_glass_gui$centerMerchantSlots() {
+        for (int i = 0; i < 3 && i < this.menu.slots.size(); i++) {
+            Slot slot = this.menu.slots.get(i);
+            int[] original = mya_glass_gui$originalSlotPositions.get(slot);
+            if (original != null) {
+                mya_glass_gui$setSlotPosition(slot, original[0] + 1, original[1]);
+            }
+        }
     }
 
     @Unique

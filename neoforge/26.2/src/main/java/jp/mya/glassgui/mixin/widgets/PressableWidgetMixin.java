@@ -113,15 +113,17 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
         }
         boolean hovered = active && (isHovered() || isFocused());
         boolean tradeRow = ReGlassConfig.INSTANCE.features.containers && width >= 80 && width <= 100 && height == 20;
+        // Vanilla centres an offer row's contents 9px below the button top, so its 18px surface starts at the top.
+        boolean offerRow = tradeRow && ((Object) this).getClass().getEnclosingClass() == MerchantScreen.class;
         // Pattern 2: the villager's trade rows are flat wells like the slots (no glass on the glass plate);
         // glass appears only on the row under the cursor or the selected one.
-        if (tradeRow && !GuiPattern.plates() && ((Object) this).getClass().getEnclosingClass() == MerchantScreen.class) {
-            ReGlassApi.create(context).dimensions(getX(), getY() + 1, width, height - 2)
+        if (offerRow && !GuiPattern.plates()) {
+            ReGlassApi.create(context).dimensions(getX(), getY(), width, height - 2)
                     .cornerRadius(6)
                     .style(WidgetStyle.create().well().layer(2).smoothing(0f).shadowColor(0x000000, 0f))
                     .render();
             if (hovered) {
-                ReGlassApi.create(context).dimensions(getX(), getY() + 1, width, height - 2)
+                ReGlassApi.create(context).dimensions(getX(), getY(), width, height - 2)
                         .cornerRadius(6)
                         .style(WidgetStyle.lens().layer(3))
                         .render();
@@ -130,7 +132,7 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
             return;
         }
         ReGlassApi.create(context).fromWidget(this).text(null)
-                .position(getX(), getY() + (tradeRow ? 1 : 0))
+                .position(getX(), getY() + (tradeRow && !offerRow ? 1 : 0))
                 .size(width, height - (tradeRow ? 2 : 0))
                 .hover(hovered ? 1f : 0f)
                 .focus(held && isHovered() ? 1f : 0f)

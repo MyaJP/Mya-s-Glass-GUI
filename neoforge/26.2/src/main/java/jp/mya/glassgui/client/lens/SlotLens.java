@@ -6,10 +6,12 @@ package jp.mya.glassgui.client.lens;
  * Positions are screen space GUI pixels.
  */
 public final class SlotLens {
-    /** Half size of the resting lens in GUI pixels: a capsule a little wider than tall, as the iOS lens is. */
-    private static final SlotLens INSTANCE = new SlotLens(14f, 12f);
+    /** Half size of the resting lens in GUI pixels: a rounded square, the shape of a slot. */
+    private static final SlotLens INSTANCE = new SlotLens(12f, 12f);
     /** The HUD hotbar's: no taller than the bar, which sits on the bottom edge of the screen. */
-    private static final SlotLens HOTBAR = new SlotLens(14f, 11f);
+    private static final SlotLens HOTBAR = new SlotLens(11f, 11f);
+    /** Corner radius of the resting lens in GUI pixels. */
+    private static final float CORNER = 6f;
 
     public static SlotLens get() { return INSTANCE; }
     public static SlotLens hotbar() { return HOTBAR; }
@@ -78,7 +80,7 @@ public final class SlotLens {
     public float x() { return x; }
     public float y() { return y; }
     public float presence() { return presence; }
-    public float radius() { return Math.min(halfWidth(), halfHeight()); }
+    public float radius() { return Math.min(CORNER * scale(), Math.min(halfWidth(), halfHeight())); }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
 

@@ -98,8 +98,11 @@ public abstract class InGameHudMixin {
         // Under a menu the items sit below the plate's glass, so keep the plate's blur minimal to keep them crisp.
         // Under a menu the items sit below the plate's glass: keep it glass (veil, rim, shadow) but without
         // blur and edge refraction, so the items underneath stay undistorted.
+        // The plates are drawn inside the 22 px hotbar so that the selection lens is taller than the bar, as on iOS:
+        // the bar's edge then shows through the lens.
+        int inset = 2;
         ReGlassApi.create(context)
-                .dimensions(x, offhandY, hotbarWidth, hotbarHeight)
+                .dimensions(x + inset, offhandY + inset, hotbarWidth - 2 * inset, hotbarHeight - 2 * inset)
                 .cornerRadius(6)
                 .style(mya_glass_gui$plateStyle(false))
                 .render();
@@ -140,7 +143,7 @@ public abstract class InGameHudMixin {
             offhandX = (arm == HumanoidArm.LEFT ? x - hotbarHeight - 4 : x + hotbarWidth + 4);
 
             ReGlassApi.create(context)
-                    .dimensions(offhandX, offhandY, hotbarHeight, hotbarHeight)
+                    .dimensions(offhandX + inset, offhandY + inset, hotbarHeight - 2 * inset, hotbarHeight - 2 * inset)
                     .cornerRadius(6f)
                     .style(mya_glass_gui$plateStyle(false))
                     .render();

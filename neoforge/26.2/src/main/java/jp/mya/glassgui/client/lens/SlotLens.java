@@ -7,15 +7,17 @@ package jp.mya.glassgui.client.lens;
  */
 public final class SlotLens {
     /** Half size of the resting lens in GUI pixels: a rounded square, the shape of a slot. */
-    private static final SlotLens INSTANCE = new SlotLens(12f, 12f);
+    private static final SlotLens INSTANCE = new SlotLens(12f, 12f, 18f);
     /** The HUD hotbar's: no taller than the bar, which sits on the bottom edge of the screen. */
-    private static final SlotLens HOTBAR = new SlotLens(11f, 11f);
+    private static final SlotLens HOTBAR = new SlotLens(11f, 11f, 20f);
     /** Corner radius of the resting lens in GUI pixels. */
     private static final float CORNER = 6f;
 
     public static SlotLens get() { return INSTANCE; }
     public static SlotLens hotbar() { return HOTBAR; }
 
+    /** Distance between the centres of neighbouring slots in GUI pixels. */
+    private final float pitch;
     private final float restHalfW, restHalfH;
     private static final float OMEGA = 26f;
     private static final float ZETA = 0.78f;
@@ -27,7 +29,8 @@ public final class SlotLens {
     private float presence, press;
     private float missing;
 
-    private SlotLens(float halfW, float halfH) {
+    private SlotLens(float halfW, float halfH, float slotPitch) {
+        pitch = slotPitch;
         restHalfW = halfW;
         restHalfH = halfH;
     }
@@ -80,6 +83,10 @@ public final class SlotLens {
     public float x() { return x; }
     public float y() { return y; }
     public float presence() { return presence; }
+    /** The centre of the slot the lens is on or heading for: each slot's item is magnified about its own centre. */
+    public float targetX() { return targetX; }
+    public float targetY() { return targetY; }
+    public float pitch() { return pitch; }
     public float radius() { return Math.min(CORNER * scale(), Math.min(halfWidth(), halfHeight())); }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }

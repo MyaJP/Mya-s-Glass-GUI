@@ -31,6 +31,9 @@ public final class SlotLensPass {
     /** The lens drawn at that stratum: a screen's slot lens, or the HUD hotbar's. Set by whoever asks for the stratum. */
     public static SlotLens active = SlotLens.get();
 
+    /** How much larger the items look under the lens, as the selected tab does under the iOS one. */
+    private static final float CONTENT_MAGNIFICATION = 1.12f;
+
     private static RenderPipeline pipeline;
     private static GpuTexture copy;
     private static GpuTextureView copyView;
@@ -60,7 +63,7 @@ public final class SlotLensPass {
                     .build();
             RenderSystem.getDevice().precompilePipeline(pipeline);
             samplerInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui lens SamplerInfo", 130, 16);
-            lensInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui LensInfo", 130, 32);
+            lensInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui LensInfo", 130, 48);
         }
         GpuTexture source = main.getColorTexture();
         if (copy == null || copy.getWidth(0) != main.width || copy.getHeight(0) != main.height
@@ -99,7 +102,9 @@ public final class SlotLensPass {
         try (var map = lensInfo.map(false, true)) {
             Std140Builder.intoBuffer(map.data())
                     .putVec4(lens.x() * scale, main.height - lens.y() * scale, lens.halfWidth() * scale, lens.halfHeight() * scale)
-                    .putVec4(lens.radius() * scale, scale, lens.presence(), 1.0f);
+                    .putVec4(lens.radius() * scale, scale, lens.presence(), CONTENT_MAGNIFICATION)
+                    .putVec4(lens.targetX() * scale, main.height - lens.targetY() * scale,
+                            lens.pitch() * scale, lens.pitch() * scale);
         }
 
         GuiRenderer guiRenderer = ((GameRendererAccessor) mc.gameRenderer).getGuiRenderer();

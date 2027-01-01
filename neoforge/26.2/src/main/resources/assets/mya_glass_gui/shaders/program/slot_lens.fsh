@@ -1,7 +1,9 @@
 #version 150
-// The slot highlight as the lifted lens of an iOS tab bar while it is being dragged.
-// Two layers: behind, a crescent along the top and bottom of the rim shows what lies just beyond the lens; on top, the
-// items and counts are read from further in, so they flare outward into a narrow band at the rim. Red and blue split there.
+// The slot highlight as the lifted lens of an iOS tab bar (_UILiquidLensView): clear glass, no tint and no blur.
+// It bends two layers. Behind, everything under the lens is read from further out, so the edge of the bar and what
+// lies beyond it show inside the rim, following its shape. On top, the items are magnified and read from further in
+// near the rim, so they flare outward as the lens moves across them; at rest they sit clear of that band.
+// Red and blue split across the outer band of both. Values: liquid_glass_widgets (IndicatorLensOptics), MIT.
 // Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
 uniform sampler2D Sampler1; // copy taken before the slot contents were drawn
@@ -14,6 +16,7 @@ layout(std140) uniform SamplerInfo {
 layout(std140) uniform LensInfo {
     vec4 Rect;  // centre x, y (framebuffer px, bottom-left origin), half width, half height
     vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification
+    vec4 Grid;  // a slot centre x, y, and the distance between slot centres x, y (px)
 };
 
 out vec4 fragColor;
@@ -21,15 +24,14 @@ out vec4 fragColor;
 // The warp of the contents in points of the iOS tab bar lens, 73.6 pt tall (liquid_glass_widgets, read from iOS 27 UIKit;
 // direction and reach checked against device screenshots).
 const float LENS_HALF_PT = 36.8;
-const float FRONT_DISP = 17.5;
+const float FRONT_DISP = 17.5;   // contents: read this far further in at the rim
 const float FRONT_BEVEL = 11.2;
-const float SPLIT = 1.7;
-const float SPLIT_BAND = 8.8;
+const float BACK_DISP = 9.0;     // backdrop: read this far further out at the rim
+const float BACK_BEVEL = 36.0;
+const float SPLIT = 3.0;
+const float SPLIT_BAND = 14.0;
 const float OVALIZATION = 0.5;
-// The crescent, in GUI px: its thickness at the very top and bottom, and how far beyond the rim it looks. It is drawn
-// from the outline itself (not UIKit's bend), so that its inner edge runs parallel to the rim on a lens this small.
-const float CRESCENT = 2.6;
-const float CRESCENT_REACH = 1.5;
+const float ITEM_HALF = 8.0;     // half of an item, in GUI px
 
 // Signed distance to the lens (negative inside) and the outward normal of the rim. The corner is the same continuous
 // ("squircle") one as on the rest of the glass (sdgBox in liquid_glass_gui.fsh): it starts earlier than a circular arc
@@ -59,44 +61,29 @@ float profile(float depth, float bevel) {
     return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
 }
 
-// Backdrop at `here` (inside the crescent, at `beyond` instead) with the contents read at `front` laid over it.
-vec3 layered(vec2 here, vec2 beyond, float crescent, vec2 front, float reveal) {
-    // The crescent takes the middle one of three samples along the way out, so that a hairline just beyond the rim
-    // (the edge of the hotbar) does not show up as a speck where the crescent crosses it.
-    vec2 outward = normalize(beyond - here) * Shape.y;
-    vec3 near = texture(Sampler1, (beyond - 0.7 * outward) / InSize).rgb;
-    vec3 mid = texture(Sampler1, (beyond + 0.3 * outward) / InSize).rgb;
-    vec3 far = texture(Sampler1, (beyond + 1.3 * outward) / InSize).rgb;
-    vec3 past = max(min(near, mid), min(max(near, mid), far));
-    vec3 under = mix(texture(Sampler1, here / InSize).rgb, past, crescent);
-    vec3 top = texture(Sampler0, front / InSize).rgb;
-    vec3 diff = abs(top - texture(Sampler1, front / InSize).rgb);
+// Backdrop read at `back` (beyond the lens it is the screen as it is, the other items included) with the contents
+// at `warped` laid over it, each slot's item magnified about its own centre (as the iOS tabs are).
+vec3 layered(vec2 back, vec2 warped, float reveal) {
+    vec2 slot = Grid.xy + Grid.zw * floor((warped - Grid.xy) / Grid.zw + 0.5);
+    vec2 front = slot + (warped - slot) / mix(1.0, Shape.w, Shape.z);
+    float beyond = smoothstep(-1.0, 1.0, lensSd(back - Rect.xy));
+    vec3 under = mix(texture(Sampler1, back / InSize).rgb, texture(Sampler0, back / InSize).rgb, beyond);
+    // Sharpened bilinear: keeps the pixel art of a magnified item crisp without stair steps.
+    vec2 t = front - 0.5;
+    vec2 q = floor(t) + clamp((fract(t) - 0.5) * 2.5 + 0.5, 0.0, 1.0) + 0.5;
+    vec3 top = texture(Sampler0, q / InSize).rgb;
+    vec3 diff = abs(top - texture(Sampler1, q / InSize).rgb);
     float cover = smoothstep(0.004, 0.03, max(diff.r, max(diff.g, diff.b)));
-    cover *= clamp(0.5 - lensSd(front - Rect.xy), 0.0, 1.0);
+    cover *= clamp(0.5 - lensSd(warped - Rect.xy), 0.0, 1.0);
     return mix(under, top, cover * reveal);
 }
 
-// ---- Edge light, the same as the rest of the glass (see liquid_glass_gui.fsh) --------------------------------------
-const float RIM_GAIN = 78.0 / 255.0;
-const float RIM_SHARP_COS = 0.1736; // cos 80 deg
-const float RIM_WIDE_COS = 0.6157;  // cos(0.65 * 80 deg)
-
-float lobe(float n, float c) {
-    return clamp((abs(n) - c) / (1.0 - c), 0.0, 1.0);
-}
-
-float edgeLight(float d, float sharp, float wide, float hs, float hd) {
-    float sum = 0.0;
-    for (int k = 0; k < 4; k++) {
-        float x = max(d + (float(k) + 0.5) * 0.25 - 0.5, 0.0);
-        if (x < hs) sum += sharp * (1.0 - 0.75 * x / hs);
-        if (x < hd) {
-            float t = wide * (1.0 - x / hd);
-            sum += t / (1.0 + 11.333 * (1.0 - t));
-        }
-    }
-    return 0.25 * sum;
-}
+// ---- Rim: thin and neutral, lit from above and below -----------------------------------------------------------
+const float HAIRLINE = 0.22;      // the outline darkens by this share at the sides, less toward the lit top and bottom
+const float RIM_CORE = 0.30;      // crisp highlight just inside the outline
+const float RIM_TAIL = 0.07;      // and its short soft falloff
+const float RIM_AROUND = 0.12;    // how much of it remains at the sides
+const float SHADOW = 0.12;
 
 void main() {
     vec2 coord = gl_FragCoord.xy;
@@ -109,8 +96,8 @@ void main() {
     float d = -sd; // depth inside the lens
 
     // Soft shadow under the lifted lens.
-    float below = lensSd(p + vec2(0.0, 7.0 * pt));
-    float shadow = 0.045 * a * (1.0 - smoothstep(-6.0 * pt, 8.0 * pt, below));
+    float below = lensSd(p + vec2(0.0, 3.0 * k));
+    float shadow = SHADOW * a * (1.0 - smoothstep(-5.0 * k, 8.0 * k, below));
     if (d < -1.0 && shadow < 0.004) discard;
     vec3 outside = texture(Sampler0, coord / InSize).rgb * (1.0 - shadow);
     if (d < -1.0) {
@@ -124,13 +111,15 @@ void main() {
     float len = length(ellipse);
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
 
-    // Behind: the crescent follows the outline and thins out toward the sides.
-    // On top: magnified, then read from further in, so what reaches the rim is stretched out to it.
-    float thick = CRESCENT * u * bent.y * bent.y * a;
-    float crescent = (1.0 - smoothstep(thick - 0.35 * u, thick + 0.35 * u, depth)) * smoothstep(0.0, 0.5 * u, thick);
-    vec2 beyond = coord + bent * (depth + CRESCENT_REACH * u);
-    vec2 front = Rect.xy + p / mix(1.0, Shape.w, a) - bent * FRONT_DISP * k * a * profile(depth, FRONT_BEVEL * k);
-    float reveal = mix(1.0, smoothstep(0.65 * k, 2.0 * k, depth), a);
+    float mag = mix(1.0, Shape.w, a);
+    // The warp of the contents stays within the margin around a centred item, so the resting lens shows it whole;
+    // while the lens moves (seen in how far it is stretched) it reaches as far as on iOS.
+    float motion = clamp(abs(Rect.z - Rect.w) / (3.0 * u), 0.0, 1.0);
+    float margin = min(Rect.z, Rect.w) - ITEM_HALF * u * mag;
+    float kc = mix(clamp(margin / FRONT_BEVEL, 0.3 * k, k), 1.1 * k, motion);
+    vec2 warped = coord - bent * FRONT_DISP * kc * a * profile(depth, FRONT_BEVEL * kc);
+    float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), a);
+    vec2 back = coord + bent * BACK_DISP * k * a * profile(depth, BACK_BEVEL * k);
 
     vec3 col;
     float split = SPLIT * k * a * clamp(1.0 - depth / (SPLIT_BAND * k), 0.0, 1.0);
@@ -145,24 +134,29 @@ void main() {
             float st = float(i) * 0.5 - 1.0;
             vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
             vec2 off = dir * split * 0.85 * st;
-            sum += layered(coord + off, beyond + off, crescent, front + off, reveal) * w;
+            sum += layered(back + off, warped + off, reveal) * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = layered(coord, beyond, crescent, front, reveal);
+        col = layered(back, warped, reveal);
     }
 
-    // Edge light from above and below, just inside the outline, in the colour of what is under it.
+    // The native lens' shadow inside its own top edge (its silhouette pushed down), and the faint lift of clear glass.
+    col *= 1.0 - 0.06 * a * smoothstep(-3.0 * k, 3.0 * k, lensSd(p + vec2(0.0, 7.0 * k)));
+    col += 0.02 * a * (1.0 - col);
+
     float line = max(0.55 * pt, 1.0);
-    float R = min(Rect.z, Rect.w);
-    float hd = min(8.0 * pt, 0.8 * R);
-    float alpha = edgeLight(max(d - line, 0.0), lobe(n.y, RIM_SHARP_COS), lobe(n.y, RIM_WIDE_COS), max(pt, 1.0), hd);
-    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    float adapt = pow(max(1.0 - luma, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
-    col = clamp(col + alpha * a * (vec3(RIM_GAIN * adapt) + 0.35 * (col - vec3(luma))), 0.0, 1.0);
-    // The thin dark outline all round.
-    col *= 1.0 - 0.22 * a * clamp(line + 0.5 - d, 0.0, 1.0);
+    float hairline = clamp(line + 0.5 - d, 0.0, 1.0);
+    float across = clamp(1.0 - n.y * n.y, 0.0, 1.0);
+    col *= 1.0 - a * HAIRLINE * mix(0.25, 1.0, across) * hairline;
+
+    float vertical = abs(n.y);
+    float lobes = RIM_AROUND + (1.0 - RIM_AROUND) * vertical * vertical * vertical;
+    float ease = pow(clamp(1.0 - dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0), 0.3);
+    float inset = max(d - line, 0.0) / pt;
+    float rim = lobes * ease * (RIM_CORE * exp(-inset / 0.9) + RIM_TAIL * exp(-inset / 4.0)) * (1.0 - hairline);
+    col = clamp(col + a * rim, 0.0, 1.0);
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

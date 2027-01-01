@@ -75,7 +75,8 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
     private void mya_glass_gui$drawLensBetween(GuiRenderer self, Supplier<String> name, RenderTarget target, GpuBufferSlice transforms,
                                                int start, int end, Operation<Void> original) {
         int at = this.mya_glass_gui$lensDraw;
-        if (at < start || at > end) {
+        // A lens at the very end of the pre-blur range belongs to the range after the blur.
+        if (at < start || at > end || (at == end && end < this.draws.size())) {
             original.call(self, name, target, transforms, start, end);
             return;
         }

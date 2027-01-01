@@ -34,9 +34,24 @@ public abstract class GuiRenderStateMixin implements LensStrata {
         mya_glass_gui$lensStratum = Integer.MAX_VALUE;
     }
 
-    @WrapOperation(method = "forEachElement", at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;"))
+    /** True only while the draw list is built; text, item and sorting walks use the same traversal. */
+    @Unique private boolean mya_glass_gui$meshing;
+
+    @Inject(method = "forEachElement", at = @At("HEAD"))
+    private void mya_glass_gui$meshingStarts(CallbackInfo ci) {
+        mya_glass_gui$meshing = true;
+    }
+
+    @Inject(method = "forEachElement", at = @At("TAIL"))
+    private void mya_glass_gui$meshingEnds(CallbackInfo ci) {
+        mya_glass_gui$meshing = false;
+    }
+
+    // forEachElement only delegates; the loop over the strata is in this traverse overload.
+    @WrapOperation(method = "traverse(Ljava/util/function/Consumer;Lnet/minecraft/client/renderer/state/gui/GuiRenderState$TraverseRange;)V",
+            at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;"))
     private Object mya_glass_gui$atLensStratum(List<?> list, int index, Operation<Object> original) {
-        if (index == mya_glass_gui$lensStratum && SlotLensPass.boundary != null) {
+        if (mya_glass_gui$meshing && index == mya_glass_gui$lensStratum && SlotLensPass.boundary != null) {
             SlotLensPass.boundary.run();
         }
         return original.call(list, index);

@@ -107,17 +107,6 @@ SDFResult opHardSubtract(SDFResult a, SDFResult b) {
     return SDFResult(d, -b.normal, a.aspect, a.index);
 }
 
-// Opacity of the white veil. It follows what is behind: thinner overall and nearly gone over dark scenery, so the
-// glass stays clear there instead of turning into a grey card. Coloured tints are left alone.
-float veilFor(vec4 tint, vec3 behindRgb) {
-    float veil = tint.a * 0.8;
-    if (min(tint.r, min(tint.g, tint.b)) > 0.99) {
-        float behind = dot(behindRgb, vec3(0.2126, 0.7152, 0.0722));
-        veil *= mix(0.2, 0.65, smoothstep(0.02, 0.5, behind));
-    }
-    return veil;
-}
-
 float wellSdf(vec2 p, vec2 halfSize, float r) {
     return sdgBox(p, halfSize, vec4(r)).x;
 }
@@ -300,9 +289,6 @@ void main() {
                 if (cov > 0.0) {
                     // One flat, darker tone (no edge shading).
                     currentColor = mix(currentColor, vec3(0.0), 0.34 * cov);
-                    // Over dark scenery darkening shows nothing, so a faint lift keeps the slots readable.
-                    float wellLum = dot(currentColor, vec3(0.2126, 0.7152, 0.0722));
-                    currentColor = mix(currentColor, vec3(1.0), 0.045 * cov * (1.0 - smoothstep(0.02, 0.2, wellLum)));
                     // Result slot whose recipe can't be made: red wash, same rounded shape.
                     currentColor = mix(currentColor, vec3(1.0, 0.18, 0.18), Smoothings[idx].w * cov);
                     underDark = 1.0 - (1.0 - underDark) * (1.0 - 0.34 * cov);
@@ -320,12 +306,12 @@ void main() {
             else if (dot(tint.rgb, vec3(1.0)) < 0.02) tint = vec4(1.0, 1.0, 1.0, 0.125); // every dark tint -> exactly 10% white
             vec4 extra = Extra0[idx];
 
-            // Larger plates read as more opaque and refract less (Apple: bigger glass = frostier, calmer).
+            // Larger plates refract less (Apple: bigger glass = calmer).
             vec4 wrc = Rects[idx];
             float sizeFrac = min(wrc.z, wrc.w) / inSize.y;           // short side as a fraction of screen height
             float large = smoothstep(0.25, 0.55, sizeFrac);          // 0 for buttons/small panels, 1 for the big GUI plate
-            // Clear / Regular / Tinted: scale the white veil. Large plates get a little extra frost.
-            tint.a = clamp(tint.a * VeilScale + (tint.rgb.r > 0.99 && tint.rgb.g > 0.99 && tint.rgb.b > 0.99 ? 0.05 * large : 0.0), 0.0, 0.6);
+            // Clear / Regular / Tinted: scale the white veil. At Regular every neutral plate is 10% white, whatever its size.
+            tint.a = clamp(tint.a * VeilScale, 0.0, 0.6);
 
             float refThickness = o0.x;
             float refFactor = o0.y;
@@ -382,13 +368,13 @@ void main() {
 
             if (overPanel) {
                 // Rebuild the panel at the bent position, then lift it a little so the highlight reads.
-                dispPixel.rgb = mix(dispPixel.rgb, underTint.rgb, veilFor(underTint, dispPixel.rgb));
+                dispPixel.rgb = mix(dispPixel.rgb, underTint.rgb, underTint.a * 0.8);
                 dispPixel.rgb *= 1.0 - underDark;
                 dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0, 0.18, 0.18), underRed);
                 dispPixel.rgb = mix(dispPixel.rgb, vec3(1.0), 0.10);
             }
 
-            vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), veilFor(tint, dispPixel.rgb));
+            vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
             // Rim as measured on iOS: a thin dark contour, strongest on the sides, and just inside it a bright
             // hairline along the top and (a little weaker) the bottom, which takes some of the colour next to it.

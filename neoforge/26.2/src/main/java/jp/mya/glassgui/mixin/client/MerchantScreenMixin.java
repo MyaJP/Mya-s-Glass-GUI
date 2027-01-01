@@ -1,14 +1,11 @@
 package jp.mya.glassgui.mixin.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MerchantMenu;
-import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,12 +14,12 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import jp.mya.glassgui.client.SoldOutOffer;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 
 @Mixin(MerchantScreen.class)
-public abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> {
+public abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> implements SoldOutOffer {
     @Shadow @Final private static Component TRADES_LABEL;
-    @Shadow @Final private static Identifier TRADE_ARROW_SPRITE;
     @Shadow private int shopItem;
 
     protected MerchantScreenMixin(MerchantMenu menu, Inventory inventory, Component title) {
@@ -53,32 +50,12 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         ci.cancel();
     }
 
-    @Inject(method = "extractBackground", at = @At("TAIL"))
-    private void mya_glass_gui$extractSelectedTradeArrow(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
-        if (!cfg.features.enableRedesign || !cfg.features.containers) {
-            return;
-        }
-
+    // Sold out: the arrow stays as it is (no cross) and the result slot turns red instead.
+    @Override
+    public boolean mya_glass_gui$selectedOfferSoldOut() {
         MerchantOffers offers = this.menu.getOffers();
-        if (offers.isEmpty() || this.shopItem < 0 || this.shopItem >= offers.size()) {
-            return;
-        }
-
-        MerchantOffer offer = offers.get(this.shopItem);
-        if (offer.isOutOfStock()) {
-            return;
-        }
-
-        int arrowWidth = 20;
-        int arrowHeight = 18;
-        context.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                TRADE_ARROW_SPRITE,
-                this.leftPos + 182 + (28 - arrowWidth) / 2,
-                this.topPos + 35 + (21 - arrowHeight) / 2,
-                arrowWidth,
-                arrowHeight);
+        return this.shopItem >= 0 && this.shopItem < offers.size() && offers.get(this.shopItem).isOutOfStock()
+                && this.menu.slots.size() > 2;
     }
 
     @Unique

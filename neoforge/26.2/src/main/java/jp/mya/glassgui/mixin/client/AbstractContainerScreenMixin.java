@@ -122,6 +122,9 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         List<int[]> groups = mya_glass_gui$getSlotGroups();
         final int grow = 3; // same reach as the 22px highlight (3px around the 16px items)
         Slot blocked = jp.mya.glassgui.client.ProgressMarks.blockedResultSlot(this.menu);
+        if ((Object) this instanceof jp.mya.glassgui.client.SoldOutOffer offer && offer.mya_glass_gui$selectedOfferSoldOut()) {
+            blocked = this.menu.slots.get(2);
+        }
 
         // Pattern 1: no big plate; every slot group is a glass plate of its own.
         if (GuiPattern.plates()) {

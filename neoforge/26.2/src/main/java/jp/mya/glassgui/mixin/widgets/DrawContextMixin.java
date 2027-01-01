@@ -32,8 +32,6 @@ public abstract class DrawContextMixin {
     @Unique
     private static final Identifier BUTTON_HIGHLIGHTED_TEXTURE = Identifier.withDefaultNamespace("widget/button_highlighted");
     @Unique
-    private static final Identifier VILLAGER_TRADE_ARROW_OUT_OF_STOCK = Identifier.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
-    @Unique
     private static final Map<Long, Double> REGLASS$SCROLLER_Y = new HashMap<>();
 
     @Inject(method = "blurBeforeThisStratum", at = @At("HEAD"))
@@ -441,7 +439,15 @@ public abstract class DrawContextMixin {
         }
 
         if (path.equals("container/villager/out_of_stock")) {
-            mya_glass_gui$renderTradeArrowOutOfStock(x, y, width, height);
+            return true; // no cross over the big arrow (ProgressMarks draws it; the result slot turns red)
+        }
+        if (path.equals("container/villager/trade_arrow") || path.equals("container/villager/trade_arrow_out_of_stock")) {
+            GuiGraphicsExtractor g = (GuiGraphicsExtractor)(Object) this;
+            jp.mya.glassgui.client.ProgressMarks.small(g, x, y);
+            if (path.endsWith("_out_of_stock")) {
+                // The row's result item is 13px right of the arrow and 3px above it.
+                jp.mya.glassgui.client.RedWash.add(g, x + 13, y - 3, x + 29, y + 13);
+            }
             return true;
         }
         if (path.startsWith("container/") && path.endsWith("/error") && !path.startsWith("container/beacon")) {
@@ -610,19 +616,6 @@ public abstract class DrawContextMixin {
         h ^= height;
         h *= 1099511628211L;
         return h;
-    }
-
-    @Unique
-    private void mya_glass_gui$renderTradeArrowOutOfStock(int x, int y, int width, int height) {
-        int arrowWidth = 20;
-        int arrowHeight = 18;
-        ((GuiGraphicsExtractor)(Object) this).blitSprite(
-                RenderPipelines.GUI_TEXTURED,
-                VILLAGER_TRADE_ARROW_OUT_OF_STOCK,
-                x + (width - arrowWidth) / 2,
-                y + (height - arrowHeight) / 2,
-                arrowWidth,
-                arrowHeight);
     }
 
     @Unique

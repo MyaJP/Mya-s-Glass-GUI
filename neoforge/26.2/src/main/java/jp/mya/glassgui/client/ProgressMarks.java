@@ -7,6 +7,7 @@ import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.Slot;
 
@@ -48,6 +49,8 @@ public final class ProgressMarks {
             arrowBetween(g, leftPos, topPos, menu.slots.get(2).x + 16, menu.slots.get(3));
         } else if (menu instanceof GrindstoneMenu && menu.slots.size() > 2) {
             arrowBetween(g, leftPos, topPos, Math.max(menu.slots.get(0).x, menu.slots.get(1).x) + 16, menu.slots.get(2));
+        } else if (menu instanceof MerchantMenu && menu.slots.size() > 2) {
+            arrowBetween(g, leftPos, topPos, menu.slots.get(1).x + 16, menu.slots.get(2));
         } else if (menu instanceof CartographyTableMenu && menu.slots.size() > 1) {
             Slot a = menu.slots.get(0);
             Slot b = menu.slots.get(1);
@@ -67,6 +70,8 @@ public final class ProgressMarks {
             idx = new int[] {0, 1, 2, 3};
         } else if (menu instanceof GrindstoneMenu && menu.slots.size() > 2) {
             idx = new int[] {0, 1, 2};
+        } else if (menu instanceof MerchantMenu && menu.slots.size() > 2) {
+            idx = new int[] {0, 1, 2};
         } else {
             return null;
         }
@@ -80,6 +85,14 @@ public final class ProgressMarks {
             }
         }
         return null;
+    }
+
+    /** The trade list's 10x9 arrow, in the same shape and colour as the others. */
+    public static void small(GuiGraphicsExtractor g, int x, int y) {
+        g.fill(x, y + 3, x + 5, y + 6, FILL);
+        for (int k = 0; k < 5; k++) {
+            g.fill(x + 5 + k, y + k, x + 6 + k, y + 9 - k, FILL);
+        }
     }
 
     private static void arrowBetween(GuiGraphicsExtractor g, int leftPos, int topPos, int fromX, Slot result) {

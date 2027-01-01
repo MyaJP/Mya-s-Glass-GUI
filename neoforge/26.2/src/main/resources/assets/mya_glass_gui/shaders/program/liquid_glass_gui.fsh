@@ -429,7 +429,9 @@ void main() {
             // Reflection off the edge, averaged over the pixel: the bright hairline is only a few pixels wide.
             {
                 float px = max(u / 3.0, 0.75); // one framebuffer pixel at GUI scale 3
-                float edgeScale = clamp(lensScale, 0.7 * px, px);
+                // Finer than the screenshot's pixels: Minecraft's controls are much shorter than iOS ones, and a monitor pixel
+                // is far bigger than a phone pixel. The same width on every shape, as on iOS.
+                float edgeScale = 0.4 * px;
                 float light = 0.0;
                 for (int k = 0; k < 4; k++) {
                     float d = max(nmerged + (float(k) + 0.5) * 0.25 - 0.5, 0.02) / edgeScale;
@@ -441,7 +443,7 @@ void main() {
                 float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
                 vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
                 vec3 lightColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                outColor.rgb = mix(outColor.rgb, lightColor, clamp(0.25 * light * strength, 0.0, 0.92));
+                outColor.rgb = mix(outColor.rgb, lightColor, clamp(0.3 * light * strength, 0.0, 0.92));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

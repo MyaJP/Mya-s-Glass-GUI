@@ -115,7 +115,7 @@ vec4 sampleBlur(int idx, vec2 uv) {
 }
 
 // Composites one flat surface over "under" at framebuffer position q.
-// Smoothings.y: 1 = dark well, 2 = white matte panel, 3 = well on that panel; .z = 18 GUI px; .w = red wash.
+// Smoothings.y: 1 = dark well, 2 = light matte panel, 3 = white card, 4 = grey fill; .z = 18 GUI px; .w = red wash.
 vec3 applyFlat(int idx, vec2 q, vec2 inSize, vec3 under) {
     float kind = Smoothings[idx].y;
     vec4 wr = Rects[idx];
@@ -129,15 +129,17 @@ vec3 applyFlat(int idx, vec2 q, vec2 inSize, vec3 under) {
     float cov = clamp(0.5 - d, 0.0, 1.0);
     if (cov <= 0.0) return under;
     if (matte) {
-        // Frosted white; the text on it is dark.
+        // iOS light mode: systemGroupedBackground (#F2F2F7) as a frosted material, separator-coloured hairline.
         vec3 frost = sampleBlur(int(Extra0[idx].x + 0.5), q / inSize).rgb;
-        frost = mix(frost, vec3(0.95, 0.95, 0.97), 0.80);
+        frost = mix(frost, vec3(0.949, 0.949, 0.969), 0.86);
         float hair = 1.0 - clamp(abs(d + 0.35 * u) / (0.35 * u) - 0.4, 0.0, 1.0);
-        frost = mix(frost, vec3(0.0), 0.12 * hair);
+        frost = mix(frost, vec3(0.235, 0.235, 0.263), 0.22 * hair);
         return mix(under, frost, cov);
     }
-    if (kind > 2.5) {
-        under = mix(under, vec3(0.0), 0.13 * cov);
+    if (kind > 3.5) {
+        under = mix(under, vec3(0.463, 0.463, 0.502), 0.12 * cov); // iOS tertiary fill
+    } else if (kind > 2.5) {
+        under = mix(under, vec3(1.0), cov); // white card, as in an iOS grouped list
     } else {
         under = mix(under, vec3(0.0), 0.34 * cov);
     }
@@ -445,11 +447,11 @@ void main() {
                 outColor.rgb = mix(outColor.rgb, lightTint, clamp(illumination, 0.0, 0.16));
             }
 
-            // Glass lying on a white panel needs a shaded edge, or it disappears into the white.
+            // Glass on the light panel: a grey pill with a soft edge, like the iOS tab bar selection.
             if (onMatte(Rects[idx].xy + 0.5 * Rects[idx].zw)) {
                 float inward = nmerged / max(inSize.y / 1080.0, 0.25);
                 float edge = 1.0 - smoothstep(1.0, 6.0, inward);
-                outColor.rgb *= 0.96 - 0.26 * edge;
+                outColor.rgb *= 0.93 - 0.12 * edge;
             }
 
             // Glass plate of a result slot whose recipe can't be made (Pattern 1).

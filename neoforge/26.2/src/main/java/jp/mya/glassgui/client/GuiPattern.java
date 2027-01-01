@@ -8,8 +8,11 @@ public final class GuiPattern {
     /** Corner radius of a Pattern 3 panel: concentric with the 6px wells inside its 5px padding. */
     public static final float ACCENT_PANEL_RADIUS = 11f;
 
-    /** Dark text and marks for Pattern 3's white panels. */
-    public static final int INK = 0xFF1C1C1E;
+    // Pattern 3 follows iOS light mode: these are its label colours.
+    /** iOS "label": primary text. */
+    public static final int INK = 0xFF000000;
+    /** iOS "secondaryLabel" as it looks on white. */
+    public static final int INK_SECONDARY = 0xFF8A8A8E;
 
     private GuiPattern() {
     }
@@ -55,6 +58,11 @@ public final class GuiPattern {
     /** A recessed area where Pattern 1 draws its own glass instead. */
     public static WidgetStyle inset(WidgetStyle pattern1Glass) {
         return plates() ? pattern1Glass : well();
+    }
+
+    /** A text field: Pattern 1's glass, a dark well, or iOS's light grey fill. */
+    public static WidgetStyle field(WidgetStyle pattern1Glass) {
+        return accent() ? well().fill() : inset(pattern1Glass);
     }
 
     /** A tab that is not selected: glass in Patterns 1 and 2, flat in Pattern 3. */

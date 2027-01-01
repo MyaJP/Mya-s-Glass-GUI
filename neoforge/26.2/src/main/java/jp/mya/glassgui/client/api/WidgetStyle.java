@@ -4,7 +4,7 @@ import jp.mya.glassgui.client.runtime.ReGlassAnim;
 
 public class WidgetStyle {
 
-    /** 0 = Liquid Glass, 1 = dark well, 2 = matte (frosted, no refraction) panel, 3 = light well on a matte panel. */
+    /** 0 = Liquid Glass, 1 = dark well, 2 = light matte panel (no refraction), 3 = white card on it, 4 = grey fill (text field) on it. */
     private int surface;
     private float wellRed;
     private boolean hasTint;
@@ -68,6 +68,7 @@ public class WidgetStyle {
     public WidgetStyle well() { this.surface = 1; return this; }
     public WidgetStyle matte() { this.surface = 2; return this; }
     public WidgetStyle lightWell() { this.surface = 3; return this; }
+    public WidgetStyle fill() { this.surface = 4; return this; }
     public int getSurface() { return surface; }
     /** Red wash (0..1) over a slot well, e.g. a result slot whose recipe can't be made. */
     public WidgetStyle wellRed(float amount) { this.wellRed = amount; return this; }

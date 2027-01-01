@@ -26,6 +26,6 @@ public abstract class RecipeBookPageMixin {
             context.text(font, text, x, y, color);
             return;
         }
-        context.text(font, text, x, y, GuiPattern.INK, false);
+        context.text(font, text, x, y, GuiPattern.INK_SECONDARY, false);
     }
 }

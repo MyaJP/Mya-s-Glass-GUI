@@ -145,7 +145,9 @@ public abstract class DrawContextMixin {
     private static int mya_glass_gui$cookingColor(char c, boolean lit) {
         int a = lit ? 0xA6000000 : 0x55000000;
         return switch (c) {
-            case 'W', 'w' -> (lit ? 0xA6000000 : 0x55000000) | (GuiPattern.accent() ? 0x000000 : 0xFFFFFF);
+            // 'W' = arrow (iOS progress bar in Pattern 3: grey track, blue fill), 'w' = flame core.
+            case 'W' -> GuiPattern.accent() ? (lit ? 0xFF007AFF : 0x3D787880) : (lit ? 0xA6000000 : 0x55000000) | 0xFFFFFF;
+            case 'w' -> (lit ? 0xA6000000 : 0x55000000) | 0xFFFFFF;
             case 'd' -> lit ? 0x70000000 : 0x38000000;
             case 'o' -> a | 0xFFB600;
             case 'y' -> a | 0xFFFF1F;
@@ -631,7 +633,7 @@ public abstract class DrawContextMixin {
                 .dimensions(x, y, width, height)
                 .cornerRadius(6)
                 .hover(GuiPattern.plates() && highlighted ? 1f : 0f)
-                .style(GuiPattern.inset(WidgetStyle.create().tint(0x000000, 0.16f).layer(3)))
+                .style(GuiPattern.field(WidgetStyle.create().tint(0x000000, 0.16f).layer(3)))
                 .screenSpace()
                 .render();
     }

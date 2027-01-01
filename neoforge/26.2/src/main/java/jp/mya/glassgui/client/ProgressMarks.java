@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.Slot;
  */
 public final class ProgressMarks {
     private static int fill() {
-        return GuiPattern.accent() ? 0x80000000 : 0xA6FFFFFF;
+        return GuiPattern.accent() ? 0x993C3C43 : 0xA6FFFFFF;
     }
 
     /** Centre of the arrow drawn this frame, or MIN_VALUE if none. */

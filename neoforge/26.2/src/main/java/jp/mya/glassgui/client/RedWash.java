@@ -29,23 +29,23 @@ public final class RedWash {
     }
 
     public static void add(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        boolean big = (x1 - x0) > 16;
+        add(g, (x0 + x1) / 2f, (y0 + y1) / 2f, big ? 11f : 9f, big ? 6f : 5f);
+    }
+
+    /** A rounded red square of the given half size, centred on (cx, cy). */
+    public static void add(GuiGraphicsExtractor g, float cx, float cy, float half, float radius) {
         int fid = LiquidGlassUniforms.frameId;
         if (fid != frame) {
             frame = fid;
             DONE.clear();
         }
-        float cx = (x0 + x1) / 2f;
-        float cy = (y0 + y1) / 2f;
         for (float[] c : DONE) {
             if (c[0] == cx && c[1] == cy) {
                 return;
             }
         }
         DONE.add(new float[] {cx, cy});
-
-        boolean big = (x1 - x0) > 16;
-        float half = big ? 11f : 9f;
-        float radius = big ? 6f : 5f;
 
         double scale = 2.0;
         try {

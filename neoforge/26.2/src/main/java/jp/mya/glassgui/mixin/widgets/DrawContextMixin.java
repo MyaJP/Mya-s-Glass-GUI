@@ -445,8 +445,8 @@ public abstract class DrawContextMixin {
             GuiGraphicsExtractor g = (GuiGraphicsExtractor)(Object) this;
             jp.mya.glassgui.client.ProgressMarks.small(g, x, y);
             if (path.endsWith("_out_of_stock")) {
-                // The row's result item is 13px right of the arrow and 3px above it.
-                jp.mya.glassgui.client.RedWash.add(g, x + 13, y - 3, x + 29, y + 13);
+                // The row's result item is 13px right of the arrow and 3px above it. 16px, so 1px inside the 18px row.
+                jp.mya.glassgui.client.RedWash.add(g, x + 21f, y + 5f, 8f, 5f);
             }
             return true;
         }

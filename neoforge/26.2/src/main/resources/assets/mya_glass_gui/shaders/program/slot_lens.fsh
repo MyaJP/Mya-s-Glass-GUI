@@ -27,12 +27,12 @@ out vec4 fragColor;
 const float LENS_HALF_PT = 36.8;
 const float FRONT_DISP = 17.5;   // contents: read this far further in at the rim
 const float FRONT_BEVEL = 11.2;
-// Backdrop: each side of the lens reads further out along its own axis. The reach rises from nothing at the rim, peaks
-// just inside it and is gone deeper in, and fades toward the corners. So a straight edge behind the lens stays almost
-// flat across the middle and curls outward toward the rim at both ends, as in device screenshots. Points of the iOS lens.
+// Backdrop: read further out along the rim normal (9 pt on iOS, a little more on a lens this small), strongest just
+// inside the rim and nothing at the rim itself. So a straight edge behind the lens stays flat, moved inward, and curls
+// back to meet itself at the rim, and the end of a bar shows as a round end concentric with the lens, as on device.
 const float BACK_DISP = 11.0;
-const float BACK_RISE = 5.0;
-const float BACK_BEVEL = 28.0;
+const float BACK_RISE = 8.0;
+const float BACK_BEVEL = 36.0;
 // Samples stop this many GUI px outside the lens (iOS repeats the edge of its capture there).
 const float BACK_MARGIN = 1.0;
 const float SPLIT = 3.0;
@@ -93,6 +93,10 @@ const float RIM_CORE = 0.30;      // crisp highlight just inside the outline
 const float RIM_TAIL = 0.07;      // and its short soft falloff
 const float RIM_AROUND = 0.12;    // how much of it remains at the sides
 const float SHADOW = 0.12;
+// The rim's faint dispersion, warm on the left and cool on the right: 5 to 8 % on white in device screenshots.
+const float TINT = 0.12;
+const vec3 WARM = vec3(1.0, 0.93, 0.55);
+const vec3 COOL = vec3(0.55, 0.80, 1.0);
 
 void main() {
     vec2 coord = gl_FragCoord.xy;
@@ -129,12 +133,8 @@ void main() {
     vec2 warped = coord - bent * FRONT_DISP * kc * a * profile(depth, FRONT_BEVEL * kc);
     float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), a);
     vec2 rel = p / max(Rect.zw, vec2(1.0));
-    vec2 inner = Rect.zw - abs(p); // how far inside the side that each axis crosses
-    vec2 lift = smoothstep(vec2(0.0), vec2(BACK_RISE * k), inner)
-              * (1.0 - smoothstep(vec2(BACK_RISE * k), vec2(BACK_BEVEL * k), inner));
-    vec2 along = abs(rel.yx); // how far along that side, 0 in its middle
-    vec2 taper = clamp(1.0 - along * along * along, 0.0, 1.0);
-    vec2 back = coord + sign(p) * BACK_DISP * k * a * lift * taper;
+    float lift = profile(depth, BACK_BEVEL * k) * smoothstep(0.0, BACK_RISE * k, depth);
+    vec2 back = coord + bent * BACK_DISP * k * a * lift;
     float others = max(motion, clamp(distance(Rect.xy, Grid.xy) / (4.0 * u), 0.0, 1.0));
 
     vec3 col;
@@ -172,6 +172,7 @@ void main() {
     float inset = max(d - line, 0.0) / pt;
     float rim = lobes * ease * (RIM_CORE * exp(-inset / 0.9) + RIM_TAIL * exp(-inset / 4.0)) * (1.0 - hairline);
     col = clamp(col + a * rim, 0.0, 1.0);
+    col = mix(col, n.x < 0.0 ? WARM : COOL, a * TINT * abs(n.x) * exp(-inset / 2.5) * (1.0 - hairline));
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

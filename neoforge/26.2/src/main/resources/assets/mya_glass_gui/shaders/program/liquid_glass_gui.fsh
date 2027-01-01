@@ -70,19 +70,20 @@ vec2 screenToUV(vec2 screen, vec2 res) {
 vec3 sdgBox(in vec2 p, in vec2 b, vec4 ra) {
     ra.xy = (p.x > 0.0) ? ra.xy : ra.zw;
     float r = (p.y > 0.0) ? ra.x : ra.y;
-    vec2 w = abs(p) - (b - r);
+    // Continuous ("squircle") corner, as on Apple's cards: the curve starts earlier and is a superellipse.
+    // Capsules and circles (radius = half the short side) stay round.
+    float rc = min(r * 1.28, min(b.x, b.y));
+    float e = 2.0 + 0.67 * clamp((rc / max(r, 1e-6) - 1.0) / 0.28, 0.0, 1.0);
+    vec2 w = abs(p) - (b - rc);
     vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
     float g = max(w.x, w.y);
     vec2 q = max(w, 0.0);
-    float l = length(q);
-    float dist = (g > 0.0) ? l - r : g - r;
-    vec2 n = (g > 0.0) ? (q / max(l, 1e-6)) : ((w.x > w.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    float m = max(max(q.x, q.y), 1e-6);
+    vec2 k = q / m;
+    float l = m * pow(pow(k.x, e) + pow(k.y, e), 1.0 / e);
+    float dist = (g > 0.0) ? l - rc : g - rc;
+    vec2 n = (g > 0.0) ? normalize(pow(k, vec2(e - 1.0))) : ((w.x > w.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
     return vec3(dist, s * n);
-}
-
-float wellSdf(vec2 p, vec2 halfSize, float r) {
-    vec2 q = abs(p) - (halfSize - vec2(r));
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
 SDFResult opSmoothUnion(in SDFResult a, in SDFResult b, in float k) {
@@ -104,6 +105,10 @@ SDFResult opHardSubtract(SDFResult a, SDFResult b) {
     float d = max(a.dist, -b.dist);
     if (d == a.dist) return a;
     return SDFResult(d, -b.normal, a.aspect, a.index);
+}
+
+float wellSdf(vec2 p, vec2 halfSize, float r) {
+    return sdgBox(p, halfSize, vec4(r)).x;
 }
 
 vec4 sampleBlur(int idx, vec2 uv) {
@@ -330,15 +335,13 @@ void main() {
             if (nlen > 1e-6) normal /= nlen;
 
             float nmerged = -merged * inSize.y;
-            // Lens profile fitted to SwiftUI "Clear" glass, adapted from bilalgursen/liquid-glass (MIT)
-            // through yoima-jp/mc-liquid-glass (MIT). See THIRD_PARTY_NOTICES.md.
-            // The fold reaches 14 GUI units (less on small shapes); the settings scale its width and strength.
+            // Lens measured on iOS (Settings > Liquid Glass preview, at the Clear end): on a 48 pt control the
+            // image is pulled inwards by up to 0.71 of the half height, fading out over 0.53 of it.
+            // Small shapes scale it down; anything larger keeps the size of the 48 pt one.
             float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
-            float halfSpan = min(14.0 * u * clamp(refThickness / 13.15, 0.25, 2.0), 0.5 * min(wrc.z, wrc.w));
-            float t = clamp(1.0 - nmerged / max(0.725 * halfSpan, 0.001), 0.0, 1.0);
-            float t2 = t * t;
-            float t4 = t2 * t2;
-            float bend = halfSpan * t2 * (1.004 + 0.227 * t2 + 0.485 * t4 * t4);
+            float lensR = min(0.5 * min(wrc.z, wrc.w), 24.0 * u) * clamp(refThickness / 13.15, 0.25, 1.4);
+            float t = clamp(1.0 - nmerged / max(0.53 * lensR, 0.001), 0.0, 1.0);
+            float bend = 0.71 * lensR * t * t * sqrt(t);
             float strength = clamp((refFactor - 1.0) / 0.4, 0.0, 1.2); // 1.0 at the default setting
 
             vec2 refrOffset = -normal * bend * strength / inSize;
@@ -347,18 +350,20 @@ void main() {
             vec4 dispPixel;
             {
                 // Less colour splitting on the big plate, so lettering behind it does not turn into stripes.
-                float split = mix(0.042, 0.012, large) * clamp(refDisp / 7.0, 0.0, 2.0);
+                float split = mix(0.025, 0.012, large) * clamp(refDisp / 7.0, 0.0, 2.0);
                 dispPixel.r = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 + split)).r;
                 dispPixel.g = blurred.g;
                 dispPixel.b = sampleBlur(blurIndex, uvPix + refrOffset * (1.0 - split)).b;
                 dispPixel.a = 1.0;
             }
 
-            // Saturation lift after blur (Apple-like glass makes what is behind it richer; reproductions use x1.3-1.6).
+            // Saturation lift after blur. On iOS colour differences end up about 1.17 times as large as behind the
+            // glass, white veil included, so the stronger the veil the more saturation it takes.
             {
-                const float GLASS_SATURATION = 1.5;
-                float lum = dot(dispPixel.rgb, vec3(0.2126, 0.7152, 0.0722));
-                dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, GLASS_SATURATION), 0.0, 1.0);
+                float veil = (overPanel ? underTint.a : tint.a) * 0.8;
+                float glassSaturation = clamp(1.17 / max(1.0 - veil, 0.3), 1.17, 2.2);
+                float lum = dot(dispPixel.rgb, vec3(0.27, 0.57, 0.16));
+                dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, glassSaturation), 0.0, 1.0);
             }
 
             if (overPanel) {
@@ -371,20 +376,21 @@ void main() {
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            // Edge light as on Apple's glass: a hairline just inside the edge, lit from the top left, with a
-            // second glint on the opposite corner. The sides stay faint and the line takes a little of the
-            // colour next to it.
+            // Rim as measured on iOS: a thin dark contour, strongest on the sides, and just inside it a bright
+            // hairline along the top and (a little weaker) the bottom, which takes some of the colour next to it.
             {
-                float px = max(inSize.y / 1080.0, 0.75);
+                float px = max(u / 3.0, 0.75); // one framebuffer pixel at GUI scale 3
                 float d = nmerged / px;
-                float line = smoothstep(0.0, 0.8, d) * (1.0 - smoothstep(1.4, 2.8, d));
-                float facing = dot(normal, normalize(vec2(-0.55, 0.83))); // y points up here
-                float glint = pow(max(facing, 0.0), 3.0) + 0.7 * pow(max(-facing, 0.0), 3.0);
+                float up = normal.y; // y points up here
+                float facing = up > 0.0 ? up * up : 0.7 * up * up;
+                float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
+                float contour = 1.0 - smoothstep(0.8, 1.8, d);
+                outColor.rgb *= 1.0 - contour * (0.16 + 0.30 * normal.x * normal.x) * min(strength, 1.0);
+                float line = smoothstep(0.8, 1.8, d) * (1.0 - smoothstep(2.6, 3.8, d));
                 vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
                 vec3 rimColor = mix(vec3(1.0), near / max(max(max(near.r, near.g), near.b), 0.001), 0.3);
-                float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
-                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.14 + 0.66 * glint) * strength, 0.0, 0.85));
-                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * glint * strength * exp(-max(d - 2.0, 0.0) / 5.0));
+                outColor.rgb = mix(outColor.rgb, rimColor, clamp(line * (0.06 + 0.70 * facing) * strength, 0.0, 0.85));
+                outColor.rgb = mix(outColor.rgb, rimColor, 0.10 * facing * strength * exp(-max(d - 2.5, 0.0) / 5.0));
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {

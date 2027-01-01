@@ -113,7 +113,8 @@ public final class ReGlassAnim {
 
     public float tintAlpha() { return tintAlpha; }
     public float smoothing() { return smoothing; }
-    public int blurRadiusInt() { return Math.max(1, Math.round(blurRadiusF)); }
+    /** Half the setting: at the default of 8 this is about the blur measured on iOS' clear glass. */
+    public int blurRadiusInt() { return Math.max(1, Math.round(blurRadiusF * 0.5f)); }
 
     public float shadowExpand() { return shadowExpand; }
     public float shadowFactor() { return shadowFactor; }

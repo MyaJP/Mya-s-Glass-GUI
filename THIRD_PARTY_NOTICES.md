@@ -1,8 +1,8 @@
 # Third-party notices
 
-## Liquid Glass (lens profile)
+## Liquid Glass
 
-The edge refraction curve in `liquid_glass_gui.fsh` is adapted from
+The edge refraction and rim in `liquid_glass_gui.fsh` were developed with reference to
 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass), by way of the
 Minecraft port [yoima-jp/mc-liquid-glass](https://github.com/yoima-jp/mc-liquid-glass).
 

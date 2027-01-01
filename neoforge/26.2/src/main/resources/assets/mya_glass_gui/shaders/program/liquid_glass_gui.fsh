@@ -198,58 +198,51 @@ SDFResult fieldWidgets(vec2 p, vec2 inSize, vec2 fragCoord, float layer) {
     return f;
 }
 
-// ---- Optics of the glass edge -------------------------------------------------------------------------------------
-// The edge is a real 3D surface: a convex squircle bevel BEVEL_W wide and BEVEL_H high on a slab SLAB thick, looked
-// at straight on. Reflection is Fresnel off that surface, refraction is Snell's law through it. Lengths are in pixels
-// of the iOS @3x screenshot the shape and the lights were fitted to (a 48 pt control has BEVEL_W = 38).
-const float BEVEL_W = 38.0;
-const float BEVEL_H = 53.0;
-const float BEVEL_N = 3.16;
-const float SLAB = 31.6;
+// ---- Glass edge, as iOS builds it ---------------------------------------------------------------------------------
+// Values recovered from iOS / macOS by reverse engineering (see the design notes); lengths in iOS points are mapped
+// to Minecraft's controls with 1 pt = 1 GUI pixel / 2.25 (a 20 px button stands for a 44 pt one).
+const float GUI_PER_PT = 1.0 / 2.25;
 
-// Height (x) and slope (y) of the surface at depth d in from the edge.
-vec2 bevel(float d) {
-    float x = clamp(d / BEVEL_W, 1e-4, 1.0);
-    float a = 1.0 - pow(1.0 - x, BEVEL_N);
-    float slope = BEVEL_H / BEVEL_W * pow(max(1.0 - x, 1e-6), BEVEL_N - 1.0) * pow(a, 1.0 / BEVEL_N - 1.0);
-    return vec2(BEVEL_H * pow(a, 1.0 / BEVEL_N), x < 1.0 ? slope : 0.0);
+// Edge light: two pairs of lobes aimed straight up and down (CASDFKeyFillHighlightEffect), a sharp one 1 pt deep and
+// a faint one 8 pt deep. The amplitude is what an iOS 27 control adds on a 60/255 body.
+const float RIM_GAIN = 78.0 / 255.0;
+const float RIM_SHARP_COS = 0.1736; // cos 80 deg
+const float RIM_WIDE_COS = 0.6157;  // cos(0.65 * 80 deg)
+
+float lobe(float n, float c) {
+    return clamp((abs(n) - c) / (1.0 - c), 0.0, 1.0);
 }
 
-// Light from above and below, a little behind the glass (back light): what a reflected ray ends up seeing.
-float studioLight(vec3 r, float elevation, float sharpness, float power) {
-    float c = cos(elevation);
-    float s = r.z * sin(elevation) - 1.0;
-    return power * (exp(sharpness * (r.y * c + s)) + exp(sharpness * (-r.y * c + s)));
+// Light at depth d inside the edge, averaged over the pixel. hs / hd = depth of the sharp and wide lobes in pixels.
+float edgeLight(float d, float sharp, float wide, float hs, float hd) {
+    float sum = 0.0;
+    for (int k = 0; k < 4; k++) {
+        float x = max(d + (float(k) + 0.5) * 0.25 - 0.5, 0.0);
+        if (x < hs) sum += sharp * (1.0 - 0.75 * x / hs);
+        if (x < hd) {
+            float t = wide * (1.0 - x / hd);
+            sum += t / (1.0 + 11.333 * (1.0 - t)); // amount 0.075
+        }
+    }
+    return 0.25 * sum;
 }
 
-float lamps(vec3 r) {
-    return studioLight(r, -0.205, 1.92, 1.093)
-         + studioLight(r, -1.078, 19.4, 0.680)
-         + studioLight(r, -1.330, 300.0, 0.501);
+// Refraction: how far inward the picture is taken from, d deep into a band of width B (same profile on iOS 26 / 27).
+float refractionShift(float d, float B, float A) {
+    float t = clamp(1.0 - d / max(B, 0.001), 0.0, 1.0);
+    return A * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
 }
 
-// Share of the pixel taken by reflected light, n2 = outward direction of the edge, ior = index of refraction.
-float edgeReflection(float d, vec2 n2, float ior) {
-    float slope = bevel(d).y;
-    float nz = inversesqrt(1.0 + slope * slope);
-    vec3 normal = vec3(n2 * slope * nz, nz);
-    vec3 r = reflect(vec3(0.0, 0.0, -1.0), normal);
-    float f0 = (ior - 1.0) / (ior + 1.0);
-    f0 *= f0;
-    float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - nz, 0.0), 5.0);
-    // The lamps are panels above and below, none at the sides.
-    float panel = 1.0 - pow(max(1.0 - n2.y * n2.y, 0.0), 0.43);
-    // What the flat face reflects is already part of the veil, so only the extra from the slope counts. That also
-    // keeps the middle free of seams where the nearest edge changes.
-    return max(fresnel * lamps(r) - f0 * lamps(vec3(0.0, 0.0, 1.0)), 0.0) * panel;
+// How much of the pixel [d - 0.5, d + 0.5] lies within [0, w].
+float band(float d, float w) {
+    return clamp(min(d + 0.5, w) - max(d - 0.5, 0.0), 0.0, 1.0);
 }
 
-// Snell's law: how far from its entry point the view ray lands on the picture behind the glass.
-float refractionShift(float d, float ior) {
-    vec2 surface = bevel(d);
-    float incident = atan(surface.y);
-    float inside = asin(sin(incident) / ior);
-    return tan(incident - inside) * (surface.x + SLAB);
+float erfApprox(float x) {
+    float a = abs(x);
+    float t = 1.0 / (1.0 + 0.3275911 * a);
+    float y = 1.0 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * exp(-a * a);
+    return x < 0.0 ? -y : y;
 }
 
 void main() {
@@ -303,18 +296,25 @@ void main() {
             vec4 rr = Rads[wi];
             vec2 cPx = vec2(rc.x + 0.5 * rc.z, rc.y + 0.5 * rc.w);
 
-            vec2 pShadow = screenToUV(coord + Shadow0[wi].zw, inSize);
+            // Bigger glass throws a deeper, wider shadow (iOS: radius 4 pt / 4 % on a 60 pt capsule, 10.7 pt / 16 % on a
+            // 96 pt circle, 24 pt / 40 % from 160 pt up; black at 30 %, moved 8 pt down).
+            float ptPx = Smoothings[wi].z / 18.0 * GUI_PER_PT;
+            vec2 pShadow = screenToUV(coord + Shadow0[wi].zw * (16.0 / 9.0), inSize);
             vec2 c = screenToUV(cPx, inSize);
             vec2 b = 0.5 * vec2(rc.z, rc.w) / inSize.y;
             vec4 rad = rr / inSize.y;
 
-            vec3 g = sdgBox(pShadow - c, b, rad);
-            float expand = max(Shadow0[wi].x, 1e-4);
-            float factor = Shadow0[wi].y;
-            float sh = exp(-abs(g.x) * inSize.y / expand) * 0.6 * factor;
-            vec3 scol = ShadowColor[wi].rgb;
-            float sa = clamp(ShadowColor[wi].a * sh * 0.30, 0.0, 0.16); // light separation shadow (Apple: lightweight separation)
-            currentColor = mix(currentColor, scol, sa);
+            float shortPt = min(rc.z, rc.w) / max(ptPx, 0.001);
+            float k1 = clamp((shortPt - 60.0) / 36.0, 0.0, 1.0);
+            float k2 = clamp((shortPt - 96.0) / 64.0, 0.0, 1.0);
+            float radiusPt = mix(mix(4.0, 10.7, k1), 24.0, k2);
+            float opacity = mix(mix(0.04, 0.16, k1), 0.40, k2);
+
+            float sdfPx = sdgBox(pShadow - c, b, rad).x * inSize.y;
+            float cover = 0.5 - 0.5 * erfApprox(sdfPx / (1.4142 * radiusPt * ptPx));
+            // The widget's shadow factor and colour alpha stay as multipliers (1.0 at the defaults).
+            float sa = clamp(opacity * 0.30 * cover * (Shadow0[wi].y / 0.208) * ShadowColor[wi].a, 0.0, 0.35);
+            currentColor = mix(currentColor, ShadowColor[wi].rgb, sa);
         }
 
         vec2 p = screenToUV(coord, inSize);
@@ -389,29 +389,49 @@ void main() {
             if (nlen > 1e-6) normal /= nlen;
 
             float nmerged = -merged * inSize.y;
-            // Size of the edge profile: full on controls from 48 pt up, scaled down on smaller ones.
             float u = Smoothings[idx].z / 18.0; // one GUI pixel in framebuffer px
-            float lensR = min(0.5 * min(wrc.z, wrc.w), 24.0 * u) * clamp(refThickness / 13.15, 0.25, 1.4);
-            float lensScale = max(lensR / 72.0, 0.001); // framebuffer px per model px
-            float ior = clamp(1.0 + 1.25 * (refFactor - 1.0), 1.0, 2.0); // 1.5 at the default setting
+            float pt = u * GUI_PER_PT;          // one iOS point in framebuffer px
+            bool isLens = Smoothings[idx].x < 0.0; // hover highlight, selector, slider knob: lifted, clear glass
+            float shortPx = min(wrc.z, wrc.w);
 
-            // Refraction, one index per colour (dispersion, stronger than in real glass so it can be seen).
-            // Larger plates: narrower and shallower bevel, so the picture behind stays calmer.
-            float depthIn = max(nmerged, 0.0) / (lensScale * mix(1.0, 0.53, large));
-            float spread = mix(0.075, 0.022, large) * clamp(refDisp / 7.0, 0.0, 2.0);
-            vec2 inward = -normal * lensScale * mix(1.0, 0.6, large) / inSize;
-            float shift = refractionShift(depthIn, ior);
+            // Refraction as iOS sizes it: the band and the shift grow with the glass, up to 20 pt / 60 pt.
+            float bandPx = min((isLens ? 0.36 : 0.25) * shortPx, 20.0 * pt) * clamp(refThickness / 13.15, 0.04, 1.4);
+            float amountPx = min((isLens ? 0.65 : 0.50) * shortPx, 60.0 * pt) * clamp((refFactor - 1.0) / 0.4, 0.0, 2.0)
+                    * clamp(refThickness / 13.15, 0.04, 1.0);
+            float shift = refractionShift(max(nmerged, 0.5), bandPx, amountPx);
+            vec2 inward = -normal / inSize;
+            // Only lifted lenses split the colours (plain iOS glass has no dispersion filter).
+            float spread = isLens ? 0.10 * clamp(refDisp / 7.0, 0.0, 2.0) : 0.0;
             vec4 dispPixel;
-            dispPixel.r = sampleBlur(blurIndex, uvPix + inward * refractionShift(depthIn, max(ior - spread, 1.0))).r;
-            dispPixel.g = sampleBlur(blurIndex, uvPix + inward * shift).g;
-            dispPixel.b = sampleBlur(blurIndex, uvPix + inward * refractionShift(depthIn, ior + spread)).b;
+            if (isLens || shift < 2.0) {
+                dispPixel.r = sampleBlur(blurIndex, uvPix + inward * shift * (1.0 - spread)).r;
+                dispPixel.g = sampleBlur(blurIndex, uvPix + inward * shift).g;
+                dispPixel.b = sampleBlur(blurIndex, uvPix + inward * shift * (1.0 + spread)).b;
+            } else {
+                // Where the rim squeezes the picture hard, average along the ray: iOS frosts far more than this blur
+                // does, and a sharp mirrored copy of what is behind would read as a glitch.
+                vec3 sum = vec3(0.0);
+                for (int k = -4; k <= 4; k++) {
+                    sum += sampleBlur(blurIndex, uvPix + inward * shift * (1.0 + 0.07 * float(k))).rgb;
+                }
+                dispPixel.rgb = sum / 9.0;
+            }
             dispPixel.a = 1.0;
 
-            // Saturation lift after blur. On iOS colour differences end up about 1.17 times as large as behind the
+            // Outer refraction: the outermost 1 pt also shows what lies just outside the shape.
+            if (!isLens) {
+                float ring = band(nmerged, max(pt, 1.0));
+                if (ring > 0.0) {
+                    vec3 beyond = sampleBlur(blurIndex, uvPix + normal * min(0.2 * shortPx, 16.0 * pt) / inSize).rgb;
+                    dispPixel.rgb = mix(dispPixel.rgb, beyond, 0.6 * ring);
+                }
+            }
+
+            // Saturation lift after blur. On iOS colour differences end up about 1.3 times as large as behind the
             // glass, white veil included, so the stronger the veil the more saturation it takes.
             {
                 float veil = (overPanel ? underTint.a : tint.a) * 0.8;
-                float glassSaturation = clamp(1.17 / max(1.0 - veil, 0.3), 1.17, 2.2);
+                float glassSaturation = clamp(1.3 / max(1.0 - veil, 0.3), 1.3, 2.2);
                 float lum = dot(dispPixel.rgb, vec3(0.27, 0.57, 0.16));
                 dispPixel.rgb = clamp(mix(vec3(lum), dispPixel.rgb, glassSaturation), 0.0, 1.0);
             }
@@ -426,29 +446,26 @@ void main() {
 
             vec4 outColor = mix(dispPixel, vec4(tint.rgb, 1.0), tint.a * 0.8);
 
-            // Reflection off the edge, averaged over the pixel: the bright hairline is only a few pixels wide.
+            // Edge light: added on the top and bottom edges, taking the colour of what is under it.
             {
-                float px = max(u / 3.0, 0.75); // one framebuffer pixel at GUI scale 3
-                // Finer than the screenshot's pixels: Minecraft's controls are much shorter than iOS ones, and a monitor pixel
-                // is far bigger than a phone pixel. The same width on every shape, as on iOS.
-                float edgeScale = 0.4 * px;
-                float light = 0.0;
-                for (int k = 0; k < 4; k++) {
-                    float d = max(nmerged + (float(k) + 0.5) * 0.25 - 0.5, 0.02) / edgeScale;
-                    light += min(edgeReflection(d, normal, ior), 0.92);
+                float hs = max(pt, 1.0);
+                float hd = min(8.0 * pt, 0.4 * shortPx);
+                // For the wide lobe, take the direction from a rounder outline so that corners show no diagonal seam.
+                vec2 soft = normal;
+                float round_ = min(max(hd * 1.3, Rads[idx].x), 0.5 * shortPx);
+                vec2 fromCentre = coord - (wrc.xy + 0.5 * wrc.zw);
+                vec2 q = abs(fromCentre) - (0.5 * wrc.zw - round_);
+                if (q.x > 0.0 && q.y > 0.0) soft = normalize(q * sign(fromCentre));
+                float alpha = edgeLight(nmerged, lobe(normal.y, RIM_SHARP_COS), lobe(soft.y, RIM_WIDE_COS), hs, hd);
+                if (alpha > 0.0) {
+                    float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
+                    // iOS adds less light the brighter the glass under it is: (1 - luma)^0.3.
+                    float luma = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                    float adapt = pow(max(1.0 - luma, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
+                    // The light keeps and lifts the colour under it instead of being plain white.
+                    vec3 add = vec3(RIM_GAIN * adapt) + 0.35 * (outColor.rgb - vec3(luma));
+                    outColor.rgb = clamp(outColor.rgb + alpha * strength * add, 0.0, 1.0);
                 }
-                float strength = clamp(refFresFac / 0.2, 0.0, 2.0); // 1.0 at the default setting
-                // The reflected light takes a little of the colour around, where there is enough of it to matter.
-                vec3 near = sampleBlur(blurIndex, uvPix + normal * 10.0 * px / inSize).rgb;
-                float around = dot(near, vec3(0.2126, 0.7152, 0.0722));
-                vec3 hue = near / max(max(max(near.r, near.g), near.b), 0.001);
-                vec3 lightColor = mix(vec3(1.0), hue, 0.3 * smoothstep(0.08, 0.35, around));
-                // iOS adds less edge light the brighter the glass under it is: (1 - luma)^0.3, added on top (50/255 on
-                // black, about 27/255 near white, as measured on iOS devices). The level was fitted on a 60/255 body.
-                float body = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                float adapt = pow(max(1.0 - body, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
-                float amount = clamp(0.3 * light * strength, 0.0, 0.92) * (1.0 - 60.0 / 255.0) * adapt;
-                outColor.rgb = min(outColor.rgb + lightColor * amount, 1.0);
             }
 
             if (hoverK > 0.0001 || focusK > 0.0001) {
@@ -470,9 +487,14 @@ void main() {
             // Glass plate of a result slot whose recipe can't be made (Pattern 1).
             outColor.rgb = mix(outColor.rgb, vec3(1.0, 0.18, 0.18), Smoothings[idx].w);
 
-            // A trace of shade just outside the sides, where there is no light on the edge.
+            // The thin dark line just outside the sides: a second edge light with a negative bias (0.53 pt wide, sides
+            // only), stronger the darker the background.
             float outPx = merged * inSize.y;
-            if (outPx > 0.0) currentColor *= 1.0 - 0.28 * normal.x * normal.x * (1.0 - smoothstep(0.5, 2.0, outPx));
+            if (outPx > -0.5) {
+                float t = lobe(normal.x, 0.2588); // cos 75 deg
+                float line = t / (1.0 + 0.5 * (1.0 - t)) * band(outPx, max(0.533 * pt, 0.6));
+                if (line > 0.0) currentColor *= vec3(1.0) - 0.30 * line * (vec3(3.0) - 2.0 * currentColor);
+            }
 
             // One pixel of anti-aliasing: any wider and it swallows the bright hairline.
             float aa = clamp(0.5 - outPx, 0.0, 1.0);

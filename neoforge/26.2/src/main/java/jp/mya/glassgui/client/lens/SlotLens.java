@@ -9,9 +9,9 @@ public final class SlotLens {
     private static final SlotLens INSTANCE = new SlotLens();
     public static SlotLens get() { return INSTANCE; }
 
-    /** Half size of the resting lens and its corner radius, in GUI pixels. */
-    private static final float HALF = 13f;
-    private static final float RADIUS = 10f;
+    /** Half size of the resting lens in GUI pixels: a capsule a little wider than tall, as the iOS lens is. */
+    private static final float HALF_W = 14f;
+    private static final float HALF_H = 12f;
     private static final float OMEGA = 26f;
     private static final float ZETA = 0.78f;
 
@@ -72,13 +72,13 @@ public final class SlotLens {
     public float x() { return x; }
     public float y() { return y; }
     public float presence() { return presence; }
-    public float radius() { return RADIUS * scale(); }
+    public float radius() { return Math.min(halfWidth(), halfHeight()); }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
 
     private static float stretch(float velocity) { return Math.min(7f, Math.abs(velocity) * 0.018f); }
 
-    public float halfWidth() { return HALF * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
+    public float halfWidth() { return HALF_W * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
 
-    public float halfHeight() { return HALF * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
+    public float halfHeight() { return HALF_H * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
 }

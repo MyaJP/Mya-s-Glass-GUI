@@ -1,8 +1,10 @@
 #version 150
-// The slot highlight as the lifted lens of an iOS segmented control while it is being operated:
-// clear, a little magnified, its rim pulling in what lies around it with rainbow dispersion.
-// Runs after the items are drawn, so it bends them too.
+// The slot highlight as the lifted lens of an iOS segmented control while it is being operated.
+// Two layers, as in UIKit: what lies behind is pulled outward into the rim by a wide, gentle bend, and what is on it
+// (items, counts) is magnified a little and folded back inward in a narrow band at the rim. Red and blue split there.
+// Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
+uniform sampler2D Sampler1; // copy taken before the slot contents were drawn
 
 layout(std140) uniform SamplerInfo {
     vec2 OutSize;
@@ -11,29 +13,51 @@ layout(std140) uniform SamplerInfo {
 
 layout(std140) uniform LensInfo {
     vec4 Rect;  // centre x, y (framebuffer px, bottom-left origin), half width, half height
-    vec4 Shape; // corner radius px, px per GUI px, presence 0..1, centre magnification
+    vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification
 };
 
 out vec4 fragColor;
 
-// x = signed distance, yz = outward normal. Continuous (superellipse) corners like the other glass.
-vec3 shape(vec2 p, vec2 b, float r) {
-    float rc = min(r * 1.28, min(b.x, b.y));
-    float e = 2.0 + 0.67 * clamp((rc / max(r, 1e-6) - 1.0) / 0.28, 0.0, 1.0);
-    vec2 w = abs(p) - (b - rc);
-    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-    float g = max(w.x, w.y);
-    vec2 q = max(w, 0.0);
-    float m = max(max(q.x, q.y), 1e-6);
-    vec2 k = q / m;
-    float l = m * pow(pow(k.x, e) + pow(k.y, e), 1.0 / e);
-    float dist = (g > 0.0) ? l - rc : g - rc;
-    vec2 n = (g > 0.0) ? normalize(pow(k, vec2(e - 1.0))) : ((w.x > w.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
-    return vec3(dist, s * n);
+// The iOS lens, in points of a lens 61 pt tall (liquid_glass_widgets, read from iOS 27 UIKit).
+const float LENS_HALF_PT = 30.5;
+const float BACK_DISP = 9.0;
+const float BACK_BEVEL = 36.0;
+const float FRONT_DISP = 17.5;
+const float FRONT_BEVEL = 11.2;
+const float SPLIT = 1.7;
+const float SPLIT_BAND = 8.8;
+const float OVALIZATION = 0.5;
+
+// Signed distance to the lens, negative inside.
+float lensSd(vec2 p) {
+    float r = min(Shape.x, min(Rect.z, Rect.w));
+    vec2 q = abs(p) - Rect.zw + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-vec3 scene(vec2 px) {
-    return texture(Sampler0, px / InSize).rgb;
+// Outward normal of the rim.
+vec2 rimNormal(vec2 p) {
+    float r = min(Shape.x, min(Rect.z, Rect.w));
+    vec2 q = abs(p) - Rect.zw + r;
+    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+    if (q.x > 0.0 && q.y > 0.0) return normalize(q) * s;
+    return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
+}
+
+float profile(float depth, float bevel) {
+    float t = clamp(1.0 - depth / max(bevel, 1e-3), 0.0, 1.0);
+    return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
+}
+
+// Backdrop read at `back` with the contents read at `front` laid over it.
+vec3 layered(vec2 back, vec2 front, float reveal) {
+    // The backdrop is only captured as far as the lens reaches; beyond that its edge repeats.
+    vec3 under = texture(Sampler1, clamp(back, Rect.xy - Rect.zw, Rect.xy + Rect.zw) / InSize).rgb;
+    vec3 top = texture(Sampler0, front / InSize).rgb;
+    vec3 diff = abs(top - texture(Sampler1, front / InSize).rgb);
+    float cover = smoothstep(0.004, 0.03, max(diff.r, max(diff.g, diff.b)));
+    cover *= clamp(0.5 - lensSd(front - Rect.xy), 0.0, 1.0);
+    return mix(under, top, cover * reveal);
 }
 
 // ---- Edge light, the same as the rest of the glass (see liquid_glass_gui.fsh) --------------------------------------
@@ -62,65 +86,64 @@ void main() {
     vec2 coord = gl_FragCoord.xy;
     float u = Shape.y;
     float a = Shape.z;
+    float pt = u / 2.25; // a point of screen, for the rim lines
+    float k = Rect.w / LENS_HALF_PT; // a point of the iOS lens, for its optics
     vec2 p = coord - Rect.xy;
-    vec3 s = shape(p, Rect.zw, Shape.x);
-    float d = -s.x; // depth inside the lens
-    vec2 n = s.yz;
+    float sd = lensSd(p);
+    float d = -sd; // depth inside the lens
 
     // Soft shadow under the lifted lens.
-    float below = shape(p + vec2(0.0, 1.5 * u), Rect.zw, Shape.x).x;
-    float shadow = 0.22 * a * (1.0 - smoothstep(-1.5 * u, 4.0 * u, below));
+    float below = lensSd(p + vec2(0.0, 7.0 * pt));
+    float shadow = 0.045 * a * (1.0 - smoothstep(-6.0 * pt, 8.0 * pt, below));
     if (d < -1.0 && shadow < 0.004) discard;
-    vec3 outside = scene(coord) * (1.0 - shadow);
+    vec3 outside = texture(Sampler0, coord / InSize).rgb * (1.0 - shadow);
     if (d < -1.0) {
         fragColor = vec4(outside, 1.0);
         return;
     }
 
-    float R = min(Rect.z, Rect.w);
-    float t = clamp(1.0 - max(d, 0.0) / (0.42 * R), 0.0, 1.0);
-    // The rim samples outward: neighbours are pulled in and compressed, as around the iOS lens.
-    float bend = 0.5 * R * t * sqrt(t) * a;
-    // The middle is lifted: slightly magnified, easing back to 1 at the rim.
-    float mag = mix(1.0, Shape.w, a);
-    vec2 base = Rect.xy + p / mix(mag, 1.0, t);
+    float depth = max(d, 0.0);
+    vec2 n = rimNormal(p);
+    vec2 ellipse = p / max(Rect.zw * Rect.zw, vec2(1.0));
+    float len = length(ellipse);
+    vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
+
+    // Behind: pulled from further out. On top: magnified, then read from further in, so the rim mirrors it.
+    vec2 back = coord + bent * BACK_DISP * k * a * profile(depth, BACK_BEVEL * k);
+    vec2 front = Rect.xy + p / mix(1.0, Shape.w, a) - bent * FRONT_DISP * k * a * profile(depth, FRONT_BEVEL * k);
+    float reveal = mix(1.0, smoothstep(0.65 * k, 2.0 * k, depth), a);
 
     vec3 col;
-    if (bend > 0.3) {
-        // Seven wavelengths, each bent a little differently, so edges break into a continuous rainbow.
+    float split = SPLIT * k * a * clamp(1.0 - depth / (SPLIT_BAND * k), 0.0, 1.0);
+    if (split > 0.2) {
+        vec2 rel = p / max(Rect.zw, vec2(1.0));
+        vec2 dir = vec2(rel.y, rel.x);
+        float dl = length(dir);
+        dir = dl > 1e-4 ? dir / dl : vec2(0.0);
         vec3 sum = vec3(0.0);
         vec3 norm = vec3(0.0);
-        for (int k = 0; k < 7; k++) {
-            float f = 1.0 + 0.6 * (float(k) / 3.0 - 1.0);
-            vec3 w = k == 0 ? vec3(1.0, 0.0, 0.0) : k == 1 ? vec3(0.8, 0.3, 0.0) : k == 2 ? vec3(0.5, 0.7, 0.0)
-                   : k == 3 ? vec3(0.0, 1.0, 0.2) : k == 4 ? vec3(0.0, 0.7, 0.7) : k == 5 ? vec3(0.0, 0.2, 1.0)
-                   : vec3(0.4, 0.0, 0.8);
-            sum += scene(base + n * bend * f) * w;
+        for (int i = 0; i < 5; i++) {
+            float st = float(i) * 0.5 - 1.0;
+            vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
+            vec2 off = dir * split * 0.85 * st;
+            sum += layered(back + off, front + off, reveal) * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = scene(base + n * bend);
+        col = layered(back, front, reveal);
     }
 
-    float px = max(u / 3.0, 0.75);
-    float dd = d / px;
-    float around = dot(scene(coord + n * 6.0 * px), vec3(0.2126, 0.7152, 0.0722));
-    col = mix(col, vec3(1.0), 0.03 * a);
-    // Edge light from above and below, in the colour of what is under it.
-    float pt = u / 2.25;
+    // Edge light from above and below, just inside the outline, in the colour of what is under it.
+    float line = max(0.55 * pt, 1.0);
+    float R = min(Rect.z, Rect.w);
     float hd = min(8.0 * pt, 0.8 * R);
-    // A rounder outline for the wide lobe, so that the corners show no diagonal seam.
-    float round_ = min(max(hd * 1.3, Shape.x), R);
-    vec2 q = abs(p) - (Rect.zw - round_);
-    vec2 soft = (q.x > 0.0 && q.y > 0.0) ? normalize(q * sign(p)) : n;
-    float alpha = edgeLight(max(d, 0.0), lobe(n.y, RIM_SHARP_COS), lobe(soft.y, RIM_WIDE_COS), max(pt, 1.0), hd);
+    float alpha = edgeLight(max(d - line, 0.0), lobe(n.y, RIM_SHARP_COS), lobe(n.y, RIM_WIDE_COS), max(pt, 1.0), hd);
     float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
     float adapt = pow(max(1.0 - luma, 0.0) / (1.0 - 60.0 / 255.0), 0.3);
     col = clamp(col + alpha * a * (vec3(RIM_GAIN * adapt) + 0.35 * (col - vec3(luma))), 0.0, 1.0);
-    // On bright scenery a thin grey edge on the sides, as around the iOS lens in light mode.
-    float contour = 1.0 - smoothstep(0.8, 2.0, dd);
-    col = mix(col, vec3(0.25), 0.30 * a * contour * (1.0 - n.y * n.y) * smoothstep(0.15, 0.6, around));
+    // The thin dark outline all round.
+    col *= 1.0 - 0.22 * a * clamp(line + 0.5 - d, 0.0, 1.0);
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

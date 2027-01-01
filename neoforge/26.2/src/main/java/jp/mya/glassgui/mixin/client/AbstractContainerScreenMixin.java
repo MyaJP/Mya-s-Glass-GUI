@@ -113,9 +113,15 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     private void mya_glass_gui$platesFallback(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (jp.mya.glassgui.client.PlateFrame.drawn) {
             jp.mya.glassgui.client.PlateFrame.drawn = false;
-            return;
+        } else {
+            this.mya_glass_gui$drawPlates(context);
         }
-        this.mya_glass_gui$drawPlates(context);
+        // What is on screen up to here is the slot lens's backdrop; slots, items and labels come after.
+        ReGlassConfig cfg = ReGlassConfig.INSTANCE;
+        if (cfg.features.enableRedesign && cfg.features.containers) {
+            var state = ((jp.mya.glassgui.mixin.accessor.DrawContextAccessor) context).getGuiRenderState();
+            ((jp.mya.glassgui.client.lens.LensStrata) state).mya_glass_gui$backdropBeforeNextStratum();
+        }
     }
 
     // Called from ScreenMixin at the start of the background stratum, so background sprites (arrows, avatar, map) stay above the glass.

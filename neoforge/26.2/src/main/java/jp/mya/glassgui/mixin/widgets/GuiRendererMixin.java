@@ -61,9 +61,18 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
     @Unique
     private int mya_glass_gui$lensDraw = -1;
 
+    /** Index of the first draw of the slot contents, or -1: what is below it is the lens's backdrop layer. */
+    @Unique
+    private int mya_glass_gui$backdropDraw = -1;
+
     @Inject(method = "prepare", at = @At("HEAD"))
     private void mya_glass_gui$watchForLens(CallbackInfo ci) {
         this.mya_glass_gui$lensDraw = -1;
+        this.mya_glass_gui$backdropDraw = -1;
+        SlotLensPass.backdropBoundary = () -> {
+            this.mya_glass_gui$backdropDraw = this.draws.size();
+            this.previousPipeline = null;
+        };
         SlotLensPass.boundary = () -> {
             this.mya_glass_gui$lensDraw = this.draws.size();
             this.previousPipeline = null; // later elements must not join a draw below the lens
@@ -74,16 +83,28 @@ public class GuiRendererMixin implements QuadVertexBufferProvider {
             target = "Lnet/minecraft/client/gui/render/GuiRenderer;executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;II)V"))
     private void mya_glass_gui$drawLensBetween(GuiRenderer self, Supplier<String> name, RenderTarget target, GpuBufferSlice transforms,
                                                int start, int end, Operation<Void> original) {
-        int at = this.mya_glass_gui$lensDraw;
-        // A lens at the very end of the pre-blur range belongs to the range after the blur.
-        if (at < start || at > end || (at == end && end < this.draws.size())) {
-            original.call(self, name, target, transforms, start, end);
-            return;
+        int drawn = start;
+        int backdrop = this.mya_glass_gui$backdropDraw;
+        if (mya_glass_gui$inRange(backdrop, drawn, end)) {
+            this.mya_glass_gui$backdropDraw = -1;
+            if (backdrop > drawn) original.call(self, name, target, transforms, drawn, backdrop);
+            SlotLensPass.captureBackdrop();
+            drawn = backdrop;
         }
-        this.mya_glass_gui$lensDraw = -1;
-        if (at > start) original.call(self, name, target, transforms, start, at);
-        SlotLensPass.render();
-        if (end > at) original.call(self, name, target, transforms, at, end);
+        int lens = this.mya_glass_gui$lensDraw;
+        if (mya_glass_gui$inRange(lens, drawn, end)) {
+            this.mya_glass_gui$lensDraw = -1;
+            if (lens > drawn) original.call(self, name, target, transforms, drawn, lens);
+            SlotLensPass.render();
+            drawn = lens;
+        }
+        if (drawn == start || end > drawn) original.call(self, name, target, transforms, drawn, end);
+    }
+
+    /** A boundary at the very end of the pre-blur range belongs to the range after the blur. */
+    @Unique
+    private boolean mya_glass_gui$inRange(int at, int start, int end) {
+        return at >= start && at <= end && !(at == end && end < this.draws.size());
     }
 
     @Unique

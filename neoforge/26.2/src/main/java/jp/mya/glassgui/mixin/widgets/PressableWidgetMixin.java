@@ -23,8 +23,6 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
     @Unique
     private int mya_glass_gui$pressedButton = -1;
     @Unique
-    private boolean mya_glass_gui$doubleClick;
-    @Unique
     private Object mya_glass_gui$pressedScreen;
 
     protected PressableWidgetMixin(int x, int y, int width, int height, Component message) {
@@ -47,47 +45,17 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
         mya_glass_gui$pressedScreen = null;
     }
 
+    // Vanilla acts on the press itself; only the pressed look is tracked here. Acting on release lost clicks:
+    // release is not forwarded by every container, and refocusing the same button cancelled the press.
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean isDouble) {
-        if (!mya_glass_gui$enabled()) {
-            mya_glass_gui$cancelPress();
-            return super.mouseClicked(click, isDouble);
+        Object screen = mya_glass_gui$currentScreen();
+        boolean clicked = super.mouseClicked(click, isDouble);
+        if (clicked && mya_glass_gui$enabled()) {
+            mya_glass_gui$pressedButton = click.button();
+            mya_glass_gui$pressedScreen = screen;
         }
-        boolean validButton = isValidClickButton(click.buttonInfo());
-        if (!active || !visible || !validButton || !isMouseOver(click.x(), click.y())) {
-            return false;
-        }
-        mya_glass_gui$pressedButton = click.button();
-        mya_glass_gui$doubleClick = isDouble;
-        mya_glass_gui$pressedScreen = mya_glass_gui$currentScreen();
-        return true;
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
-        if (mya_glass_gui$pressedButton == -1) {
-            return super.mouseReleased(click);
-        }
-        if (click.button() != mya_glass_gui$pressedButton) {
-            return false;
-        }
-        boolean activate = mya_glass_gui$enabled() && active && visible
-                && mya_glass_gui$pressedScreen == mya_glass_gui$currentScreen() && isMouseOver(click.x(), click.y());
-        boolean isDouble = mya_glass_gui$doubleClick;
-        mya_glass_gui$cancelPress();
-        if (activate) {
-            playDownSound(Minecraft.getInstance().getSoundManager());
-            onClick(click, isDouble);
-        }
-        return true;
-    }
-
-    @Override
-    public void setFocused(boolean focused) {
-        super.setFocused(focused);
-        if (!focused) {
-            mya_glass_gui$cancelPress();
-        }
+        return clicked;
     }
 
     @Unique

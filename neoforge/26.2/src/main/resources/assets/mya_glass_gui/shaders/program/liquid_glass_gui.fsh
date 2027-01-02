@@ -70,8 +70,27 @@ vec2 screenToUV(vec2 screen, vec2 res) {
 vec3 sdgBox(in vec2 p, in vec2 b, vec4 ra) {
     ra.xy = (p.x > 0.0) ? ra.xy : ra.zw;
     float r = (p.y > 0.0) ? ra.x : ra.y;
+    // Capsules (radius = half the short side) ease along the long side only, as SwiftUI's continuous Capsule does:
+    // (x / ext)^(2 ext / r) + (y / r)^2 = 1 starts with zero curvature and keeps the circle's curvature at the tip.
+    float hs = min(b.x, b.y);
+    float hl = max(b.x, b.y);
+    if (r >= hs * 0.999 && hl > hs * 1.001) {
+        bool horizontal = b.x > b.y;
+        vec2 a = horizontal ? abs(p) : abs(p.yx);
+        float ext = min(hs * 1.28, hl);
+        float power = ext / hs;
+        float x = max(a.x - (hl - ext), 0.0);
+        float t = max(x / ext, 1e-6);
+        float sx = (t < 1.0) ? hs * pow(t, power) : hs + (x - ext);
+        float ds = (t < 1.0) ? pow(t, power - 1.0) : 1.0;
+        vec2 m = vec2(sx * ds, a.y);
+        float ml = length(m);
+        vec2 cn = (ml > 1e-7) ? m / ml : vec2(0.0, 1.0);
+        vec2 cs = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+        return vec3(length(vec2(sx, a.y)) - hs, cs * (horizontal ? cn : cn.yx));
+    }
     // Continuous ("squircle") corner, as on Apple's cards: the curve starts earlier and is a superellipse.
-    // Capsules and circles (radius = half the short side) stay round.
+    // Circles stay round.
     float rc = min(r * 1.28, min(b.x, b.y));
     float e = 2.0 + 0.67 * clamp((rc / max(r, 1e-6) - 1.0) / 0.28, 0.0, 1.0);
     vec2 w = abs(p) - (b - rc);

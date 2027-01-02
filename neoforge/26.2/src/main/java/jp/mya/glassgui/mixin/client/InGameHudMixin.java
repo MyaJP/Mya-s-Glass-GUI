@@ -24,7 +24,6 @@ import jp.mya.glassgui.client.LiquidGlassUniforms;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
-import jp.mya.glassgui.client.lens.HeldDecorations;
 import jp.mya.glassgui.client.lens.HotbarMotion;
 import jp.mya.glassgui.client.lens.LensStrata;
 import jp.mya.glassgui.client.lens.SlotLens;
@@ -178,18 +177,10 @@ public abstract class InGameHudMixin {
                                              java.util.function.Consumer<GuiGraphicsExtractor> drawItems) {
         LensStrata strata = (LensStrata) ((DrawContextAccessor) context).getGuiRenderState();
         strata.mya_glass_gui$backdropBeforeNextStratum();
-        HeldDecorations.start();
-        List<java.util.function.Consumer<GuiGraphicsExtractor>> decorations;
-        try {
-            drawItems.accept(context);
-        } finally {
-            decorations = HeldDecorations.take();
-        }
+        // Stack counts and bars are drawn with their items, so the lens lies over them too.
+        drawItems.accept(context);
         SlotLensPass.active = SlotLens.hotbar();
         strata.mya_glass_gui$lensBeforeNextStratum();
-        for (var decoration : decorations) {
-            decoration.accept(context);
-        }
     }
 
     @Unique

@@ -3,8 +3,6 @@ package jp.mya.glassgui.mixin.widgets;
 import jp.mya.glassgui.client.GuiPattern;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import jp.mya.glassgui.client.lens.HeldDecorations;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import jp.mya.glassgui.mixin.accessor.AbstractContainerScreenAccessor;
@@ -49,16 +47,6 @@ public abstract class DrawContextMixin {
         if (pending != null) {
             LiquidGlassUniforms.get().pendingHudItems = null;
             pending.accept((net.minecraft.client.gui.GuiGraphicsExtractor) (Object) this);
-        }
-    }
-
-    // While the HUD draws its hotbar under the slot lens, counts and bars wait, to be drawn over it.
-    @Inject(method = "itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V",
-            at = @At("HEAD"), cancellable = true)
-    private void mya_glass_gui$holdDecorations(Font font, ItemStack stack, int x, int y, String text, CallbackInfo ci) {
-        if (HeldDecorations.holding()) {
-            HeldDecorations.add(g -> g.itemDecorations(font, stack, x, y, text));
-            ci.cancel();
         }
     }
 

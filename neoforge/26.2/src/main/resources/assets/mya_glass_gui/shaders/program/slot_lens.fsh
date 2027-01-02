@@ -1,9 +1,9 @@
 #version 150
 // The slot highlight as the lifted lens of an iOS tab bar (_UILiquidLensView): clear glass, no tint and no blur.
 // It bends two layers. Behind, everything under the lens is read from further out just inside the rim, so the edge of
-// the bar shows inside the lens: moved inward across the middle, curling back out to the rim at both ends. On top, the
-// items are magnified and read from further in near the rim, so they flare outward as the lens moves across them; at
-// rest they sit clear of that band.
+// the bar shows inside the lens: moved inward across the middle, curling back out to the rim at both ends. On top, while the
+// lens moves, the items are magnified and read from further in near the rim, so they flare outward as it passes over
+// them; at rest they are left as the game draws them, so that stack counts in the corner stay readable.
 // Red and blue split across the outer band of both. Values: liquid_glass_widgets (IndicatorLensOptics), MIT.
 // Runs after the items are drawn.
 uniform sampler2D Sampler0; // copy of the screen with everything under the lens
@@ -38,7 +38,6 @@ const float BACK_MARGIN = 1.0;
 const float SPLIT = 3.0;
 const float SPLIT_BAND = 14.0;
 const float OVALIZATION = 0.5;
-const float ITEM_HALF = 8.0;     // half of an item, in GUI px
 
 // Signed distance to the lens (negative inside) and the outward normal of the rim. The corner is the same continuous
 // ("squircle") one as on the rest of the glass (sdgBox in liquid_glass_gui.fsh): it starts earlier than a circular arc
@@ -68,12 +67,12 @@ float profile(float depth, float bevel) {
     return (1.0198039 - sqrt(1.04 - t * t)) / 0.8198039;
 }
 
-// Backdrop read at `back`, with the contents at `warped` laid over it, each slot's item magnified about its own centre
-// (as the iOS tabs are). `others` is how much of the items in other slots to show: none while the lens rests, so that
+// Backdrop read at `back`, with the contents at `warped` laid over it, each slot's item magnified by `zoom` about its
+// own centre (as the iOS tabs are). `others` is how much of the items in other slots to show: none while the lens rests, so that
 // their edges do not sit in its rim.
-vec3 layered(vec2 back, vec2 warped, float reveal, float others) {
+vec3 layered(vec2 back, vec2 warped, float reveal, float others, float zoom) {
     vec2 slot = Grid.xy + Grid.zw * floor((warped - Grid.xy) / Grid.zw + 0.5);
-    vec2 front = slot + (warped - slot) / mix(1.0, Shape.w, Shape.z);
+    vec2 front = slot + (warped - slot) / zoom;
     back = clamp(back, Rect.xy - Rect.zw - BACK_MARGIN * Shape.y, Rect.xy + Rect.zw + BACK_MARGIN * Shape.y);
     vec3 under = texture(Sampler1, back / InSize).rgb;
     reveal *= distance(slot, Grid.xy) < 1.0 ? 1.0 : others;
@@ -124,14 +123,13 @@ void main() {
     float len = length(ellipse);
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
 
-    float mag = mix(1.0, Shape.w, a);
-    // The warp of the contents stays within the margin around a centred item, so the resting lens shows it whole;
-    // while the lens moves (seen in how far it is stretched) it reaches as far as on iOS.
+    // The contents are touched only while the lens moves (seen in how far it is stretched).
     float motion = clamp(abs(Rect.z - Rect.w) / (3.0 * u), 0.0, 1.0);
-    float margin = min(Rect.z, Rect.w) - ITEM_HALF * u * mag;
-    float kc = mix(clamp(margin / FRONT_BEVEL, 0.3 * k, k), 1.1 * k, motion);
-    vec2 warped = coord - bent * FRONT_DISP * kc * a * profile(depth, FRONT_BEVEL * kc);
-    float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), a);
+    float lifted = a * motion;
+    float zoom = mix(1.0, Shape.w, lifted);
+    float kc = 1.1 * k;
+    vec2 warped = coord - bent * FRONT_DISP * kc * lifted * profile(depth, FRONT_BEVEL * kc);
+    float reveal = mix(1.0, smoothstep(0.65 * kc, 2.0 * kc, depth), lifted);
     vec2 rel = p / max(Rect.zw, vec2(1.0));
     float lift = profile(depth, BACK_BEVEL * k) * smoothstep(0.0, BACK_RISE * k, depth);
     vec2 back = coord + bent * BACK_DISP * k * a * lift;
@@ -149,12 +147,12 @@ void main() {
             float st = float(i) * 0.5 - 1.0;
             vec3 w = max(vec3(0.0), vec3(1.0) - abs(vec3(st) - vec3(1.0, 0.0, -1.0)) / 1.2);
             vec2 off = dir * split * 0.85 * st;
-            sum += layered(back + off, warped + off, reveal, others) * w;
+            sum += layered(back + off, warped + off * motion, reveal, others, zoom) * w;
             norm += w;
         }
         col = sum / norm;
     } else {
-        col = layered(back, warped, reveal, others);
+        col = layered(back, warped, reveal, others, zoom);
     }
 
     // The native lens' shadow inside its own top edge (its silhouette pushed down), and the faint lift of clear glass.

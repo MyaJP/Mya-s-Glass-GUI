@@ -2,14 +2,14 @@ package jp.mya.glassgui.client.lens;
 
 /**
  * How the hotbar's selection moves, as the one of the iOS tab bar does: at rest a flat pill a little smaller than the
- * lens. A change of slot counts as a tap: the pill lifts into the lens, slides over on a spring while stretching ahead,
- * and drops back as soon as it arrives; the squeeze of the landing then runs on the flat pill.
+ * lens. A change of slot counts as a tap: the pill starts off, turns into the clear lens on the way, slides over on a
+ * spring while stretching ahead, and is the pill again on landing; the squeeze of the landing runs on the flat pill.
  * Where the values come from:
  * <ul>
  * <li>lifting and dropping: the liquid lens springs read out of UIKitCore on the device (Innei's analysis; the lift
  * spring also in IOS-Fluid-Secret, iOS 27.2.1);</li>
- * <li>travel: fitted to a two-tab tap recorded on an iPhone with iOS 27 (positions published by shayann07/liquidglass,
- * review/atlas/selector-2026-12-22);</li>
+ * <li>travel, and when the pill turns clear and back: a two-tab tap recorded on an iPhone with iOS 27 (numbers
+ * published by shayann07/liquidglass, review/atlas/selector-2026-12-22);</li>
  * <li>stretch, squeeze and the rules: liquid_glass_widgets (IndicatorJellyPhysics, logged from the UITabBar of the
  * iOS 27 simulator), MIT.</li>
  * </ul>
@@ -38,6 +38,11 @@ public final class HotbarMotion {
     /** The lens springs of _UILiquidLensView: it lifts fast with a small pop, and sinks back more slowly. */
     private static final float LIFT_PERIOD = 0.27f, LIFT_ZETA = 0.625f, DROP_PERIOD = 0.5f, DROP_ZETA = 0.7f;
 
+    /** The pill is half turned into the clear lens 100 ms after the change, and fully by 133 ms. */
+    private static final float CLEAR_AFTER = 0.067f, CLEAR_SPAN = 0.066f;
+    /** It turns back from 50 ms after arriving, over 100 ms: the pill again about 330 ms after a two-slot tap. */
+    private static final float BACK_AFTER = 0.05f, BACK_SPAN = 0.1f;
+
     /** Position in slots. */
     private final Spring position = new Spring(0.32f, 0.87f);
     /** A slower follower: where it runs past the position, the lens is squeezed by that much. */
@@ -49,6 +54,8 @@ public final class HotbarMotion {
 
     private int target = -1;
     private float since;
+    /** How long the selection has been away from its slot, and back on it; how far the pill has turned clear. */
+    private float aloft, landed, clear;
     private boolean lifting, stretching, flattening;
     private float direction = 1f, pending;
     private float squeezeShare = SQUEEZE_SHARE;
@@ -87,6 +94,17 @@ public final class HotbarMotion {
             if (away != lifting) {
                 lifting = away;
                 lift.aim(away ? 1f : 0f, away ? LIFT_PERIOD : DROP_PERIOD, away ? LIFT_ZETA : DROP_ZETA);
+            }
+            if (away) {
+                aloft += h;
+                landed = 0f;
+                clear = Math.max(clear, Math.min(1f, Math.max(0f, (aloft - CLEAR_AFTER) / CLEAR_SPAN)));
+            } else {
+                aloft = 0f;
+                landed += h;
+                if (landed > BACK_AFTER) {
+                    clear = Math.max(0f, clear - h / BACK_SPAN);
+                }
             }
             position.step(h);
             trail.step(h);
@@ -164,8 +182,8 @@ public final class HotbarMotion {
     public float halfHeight() { return halfH; }
     /** How far the lens is lifted out of the pill, 0 to 1. */
     public float lift() { return Math.max(0f, Math.min(1f, lift.value)); }
-    /** How much of the resting pill shows: gone once the lens is 15% up, as on iOS. */
-    public float restAlpha() { return Math.max(0f, 1f - lift() / 0.15f); }
+    /** How much of the resting pill shows: all of it as it sets off, none while the lens is clear. */
+    public float restAlpha() { return 1f - clear; }
 
     private static final class Spring {
         float value, velocity, target;

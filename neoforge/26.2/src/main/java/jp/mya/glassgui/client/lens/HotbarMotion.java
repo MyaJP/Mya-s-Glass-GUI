@@ -17,7 +17,12 @@ public final class HotbarMotion {
      * what was measured on iOS: 0.96, 0.93 and 0.85 of its width. The library goes deeper than that on purpose.
      */
     private static final float SQUEEZE_SHARE = 0.76f;
-    private static final float MAX_SQUEEZE = 0.4f;
+    /**
+     * The longest move iOS was measured on, in slots: end to end on its widest tab bar. A hotbar move can be twice as
+     * long, and squeezes no more than this one.
+     */
+    private static final float FARTHEST = 4f;
+    private static final float MAX_SQUEEZE = 0.15f;
 
     private final float liftedHalfW, liftedHalfH, pitch;
     private final int lastSlot;
@@ -35,6 +40,7 @@ public final class HotbarMotion {
     private float since;
     private boolean stretching, flattening;
     private float direction = 1f, pending;
+    private float squeezeShare = SQUEEZE_SHARE;
     private float x, halfW = REST_HALF_W, halfH = REST_HALF_H;
 
     public HotbarMotion(float liftedHalfW, float liftedHalfH, float pitch, int slots) {
@@ -93,6 +99,8 @@ public final class HotbarMotion {
                 pending = way;
             }
         }
+        // Scaled rather than only capped, so that a long move still swells and recovers smoothly.
+        squeezeShare = SQUEEZE_SHARE * Math.min(1f, FARTHEST / Math.max(Math.abs(slot - trail.value), 1f));
         target = slot;
         position.target = slot;
         trail.target = slot;
@@ -109,7 +117,7 @@ public final class HotbarMotion {
         float right = Math.max(stretch.value, 0f);
         float left = Math.min(stretch.value, 0f);
         float height = 1f - 0.55f * Math.abs(stretch.value) - flatten.value;
-        float overshoot = (trail.value - lead) * direction * SQUEEZE_SHARE;
+        float overshoot = (trail.value - lead) * direction * squeezeShare;
         if (overshoot > 0f) {
             // The squeeze comes almost entirely from the trailing side, and the lens bulges.
             float squish = Math.min(overshoot, MAX_SQUEEZE);

@@ -47,7 +47,7 @@ public abstract class InGameHudMixin {
     );
 
     @Unique private final HotbarMotion mya_glass_gui$motion = new HotbarMotion(
-            HotbarLayout.LENS_HALF_WIDTH, HotbarLayout.LENS_HALF_HEIGHT, HotbarLayout.PITCH, 9);
+            HotbarLayout.LENS_HALF_HEIGHT, HotbarLayout.PITCH, 9);
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$onRenderHotbar(

@@ -1,10 +1,12 @@
 package jp.mya.glassgui.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import jp.mya.glassgui.client.api.ReGlassConfig;
+import jp.mya.glassgui.client.settings.Shapes;
 import java.util.Set;
 
 /**
@@ -31,10 +33,30 @@ public final class HotbarLayout {
             VanillaGuiLayers.CONTEXTUAL_INFO_BAR, VanillaGuiLayers.SELECTED_ITEM_NAME,
             VanillaGuiLayers.OVERLAY_MESSAGE);
 
+    /** The flat selection shown at rest. */
+    private static final int PILL_ALPHA = 0x45;
+
     /** The layer being drawn higher, until it is done. */
     private static Identifier raised;
 
     private HotbarLayout() {}
+
+    /** Draws the resting selection, a white capsule, at the given share of its strength. */
+    public static void drawPill(GuiGraphicsExtractor context, float cx, float cy, float halfW, float halfH, float strength) {
+        int alpha = Math.round(PILL_ALPHA * strength);
+        if (alpha <= 0) {
+            return;
+        }
+        float scale = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        context.pose().pushMatrix();
+        context.pose().scale(1f / scale, 1f / scale);
+        int x0 = Math.round((cx - halfW) * scale);
+        int y0 = Math.round((cy - halfH) * scale);
+        int width = Math.round((cx + halfW) * scale) - x0;
+        int height = Math.round((cy + halfH) * scale) - y0;
+        Shapes.round(context, x0, y0, width, height, height * 0.5f, alpha << 24 | 0xFFFFFF);
+        context.pose().popMatrix();
+    }
 
     /** Whether the glass hotbar takes the place of vanilla's. */
     private static boolean active() {

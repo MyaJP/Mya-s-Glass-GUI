@@ -33,6 +33,8 @@ public final class SlotLensPass {
 
     /** How much larger the items look under the lens, as the selected tab does under the iOS one. */
     private static final float CONTENT_MAGNIFICATION = 1.12f;
+    /** The lifted lens of the hotbar magnifies as much as the iOS one. */
+    private static final float HOTBAR_MAGNIFICATION = 1.16f;
 
     private static RenderPipeline pipeline;
     private static GpuTexture copy;
@@ -104,10 +106,11 @@ public final class SlotLensPass {
                     .putVec4(lens.x() * scale, main.height - lens.y() * scale, lens.halfWidth() * scale, lens.halfHeight() * scale)
                     // A magnification of 0 tells the shader this is a slider thumb, which bends differently.
                     .putVec4(lens.radius() * scale, scale, lens.presence(),
-                            lens == SlotLens.knob() ? 0f : CONTENT_MAGNIFICATION)
+                            lens == SlotLens.knob() ? 0f
+                            : lens == SlotLens.hotbar() ? HOTBAR_MAGNIFICATION : CONTENT_MAGNIFICATION)
                     .putVec4(lens.targetX() * scale, main.height - lens.targetY() * scale,
                             lens.pitch() * scale, lens.pitch() * scale)
-                    .putVec4(lens.motion(), 0f, 0f, 0f);
+                    .putVec4(lens.motion(), lens.magnify(), 0f, 0f);
         }
 
         GuiRenderer guiRenderer = ((GameRendererAccessor) mc.gameRenderer).getGuiRenderer();

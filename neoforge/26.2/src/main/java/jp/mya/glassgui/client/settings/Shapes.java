@@ -14,13 +14,13 @@ import net.minecraft.resources.Identifier;
  * Coordinates are framebuffer pixels: the caller scales the pose by 1 / GUI scale, so edges stay sharp.
  * Corners are generated once per size.
  */
-final class Shapes {
+public final class Shapes {
     private static final Map<Integer, Identifier> CORNERS = new HashMap<>();
 
     private Shapes() {}
 
     /** A capsule (circular ends) when {@code radius} reaches half the height. */
-    static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, float radius, int argb) {
+    public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, float radius, int argb) {
         draw(g, x, y, w, h, radius, false, argb);
     }
 

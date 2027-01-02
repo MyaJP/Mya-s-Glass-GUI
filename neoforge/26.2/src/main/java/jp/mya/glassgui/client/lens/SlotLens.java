@@ -33,11 +33,28 @@ public final class SlotLens {
         press = 0f;
     }
 
+    /** Sets a lens whose shape is worked out elsewhere: the hotbar's, by {@link HotbarMotion}. */
+    public void pose(float centerX, float centerY, float halfW, float halfH, float shown, float moving,
+                     float slotX, float slotY) {
+        posed = true;
+        x = centerX;
+        y = centerY;
+        posedHalfW = halfW;
+        posedHalfH = halfH;
+        presence = shown;
+        posedMotion = moving;
+        targetX = slotX;
+        targetY = slotY;
+    }
+
     /** Distance between the centres of neighbouring slots in GUI pixels. */
     private final float pitch;
     private final float restHalfW, restHalfH;
     private static final float OMEGA = 26f;
     private static final float ZETA = 0.78f;
+
+    private boolean posed;
+    private float posedHalfW, posedHalfH, posedMotion;
 
     private Object screen;
     private boolean targeted;
@@ -124,13 +141,16 @@ public final class SlotLens {
     }
 
     /** How much the lens is stretched by moving, from 0 at rest to 1: what is on it bends only then. */
-    public float motion() { return Math.min(1f, 0.7f * Math.abs(stretch(vx) - stretch(vy)) / 3f); }
+    public float motion() { return posed ? posedMotion : Math.min(1f, 0.7f * Math.abs(stretch(vx) - stretch(vy)) / 3f); }
+
+    /** How far the items under the lens are magnified: a posed lens magnifies them as long as it is lifted. */
+    public float magnify() { return posed ? 1f : motion(); }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
 
     private static float stretch(float velocity) { return Math.min(7f, Math.abs(velocity) * 0.018f); }
 
-    public float halfWidth() { return restHalfW * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
+    public float halfWidth() { return posed ? posedHalfW : restHalfW * scale() + 0.5f * stretch(vx) - 0.2f * stretch(vy); }
 
-    public float halfHeight() { return restHalfH * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
+    public float halfHeight() { return posed ? posedHalfH : restHalfH * scale() + 0.5f * stretch(vy) - 0.2f * stretch(vx); }
 }

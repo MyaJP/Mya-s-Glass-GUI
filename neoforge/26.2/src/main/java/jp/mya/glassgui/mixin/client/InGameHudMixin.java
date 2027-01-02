@@ -25,6 +25,7 @@ import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
 import jp.mya.glassgui.client.lens.HeldDecorations;
+import jp.mya.glassgui.client.lens.HotbarMotion;
 import jp.mya.glassgui.client.lens.LensStrata;
 import jp.mya.glassgui.client.lens.SlotLens;
 import jp.mya.glassgui.client.lens.SlotLensPass;
@@ -46,8 +47,8 @@ public abstract class InGameHudMixin {
             int seed
     );
 
-    @Unique private double mya_glass_gui$slotBlobX = Double.NaN;
-    @Unique private int mya_glass_gui$lastSelected = -1;
+    @Unique private final HotbarMotion mya_glass_gui$motion = new HotbarMotion(
+            HotbarLayout.LENS_HALF_WIDTH, HotbarLayout.LENS_HALF_HEIGHT, HotbarLayout.PITCH, 9);
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
     private void mya_glass_gui$onRenderHotbar(
@@ -97,8 +98,6 @@ public abstract class InGameHudMixin {
         // the bar's edge shows through it. The bar sits 1 px off the bottom edge to keep the whole lens on screen.
         int hotbarWidth = HotbarLayout.WIDTH;
         int barHeight = HotbarLayout.BAR_HEIGHT;
-        int lensWidth = 2 * HotbarLayout.LENS_HALF_WIDTH;
-        int lensHeight = 2 * HotbarLayout.LENS_HALF_HEIGHT;
         int x = this.minecraft.getWindow().getGuiScaledWidth() / 2 - hotbarWidth / 2;
         int barY = this.minecraft.getWindow().getGuiScaledHeight() - barHeight - 1;
         int centreY = barY + barHeight / 2;
@@ -109,34 +108,19 @@ public abstract class InGameHudMixin {
                 .style(mya_glass_gui$plateStyle(false))
                 .render();
 
+        // A flat pill at rest; on a change it lifts into a lens, as the selection of the iOS tab bar does.
         int selectedSlot = player.getInventory().getSelectedSlot();
-
-        // Eased relative to the hotbar, so that resizing the window moves the selection with the bar at once.
-        int targetOffset = selectedSlot * HotbarLayout.PITCH;
-        if (Double.isNaN(this.mya_glass_gui$slotBlobX)) {
-            this.mya_glass_gui$slotBlobX = targetOffset;
-        }
-
-        double deltaTicks = tickCounter.getRealtimeDeltaTicks();
-        double deltaSeconds = deltaTicks / 20.0;
-
-        double tau = 0.08;
-        double alpha = 1.0 - Math.exp(-deltaSeconds / tau);
-        if (alpha < 0.0) alpha = 0.0;
-        if (alpha > 1.0) alpha = 1.0;
-
-        this.mya_glass_gui$slotBlobX += (targetOffset - this.mya_glass_gui$slotBlobX) * alpha;
-
-        int lensX = firstCentre - HotbarLayout.LENS_HALF_WIDTH + (int) Math.round(this.mya_glass_gui$slotBlobX);
-
-        // Behind a menu the selection stays a piece of glass; otherwise it is the slot lens, drawn over the items below.
-        if (menuOpen) {
-            ReGlassApi.create(context)
-                    .dimensions(lensX, centreY - HotbarLayout.LENS_HALF_HEIGHT, lensWidth, lensHeight)
-                    .cornerRadius(HotbarLayout.LENS_HALF_HEIGHT)
-                    .style(mya_glass_gui$selectorStyle(false))
-                    .render();
-        }
+        HotbarMotion motion = this.mya_glass_gui$motion;
+        motion.update(selectedSlot, tickCounter.getRealtimeDeltaTicks() / 20f);
+        float selectionX = firstCentre + motion.x();
+        // A bulging lens grows upward, never off the bottom of the screen.
+        float selectionY = Math.min(centreY,
+                this.minecraft.getWindow().getGuiScaledHeight() - motion.halfHeight());
+        float halfW = motion.halfWidth();
+        float halfH = motion.halfHeight();
+        float pill = motion.restAlpha();
+        SlotLens.hotbar().pose(selectionX, selectionY, halfW, halfH, motion.lift(), motion.moving(),
+                firstCentre + selectedSlot * HotbarLayout.PITCH, centreY);
 
         ItemStack offHandStack = player.getOffhandItem();
         int offhandX = 0;
@@ -166,29 +150,32 @@ public abstract class InGameHudMixin {
             }
         };
         if (menuOpen) {
-            // Items go above the glass, drawn once the menu has pinned the glass pass (clipped around menu widgets).
-            LiquidGlassUniforms.get().pendingHudItems = drawItems;
+            // Selection and items go above the glass, drawn once the menu has pinned the glass pass (clipped around
+            // menu widgets).
+            java.util.function.Consumer<GuiGraphicsExtractor> drawSelection = g -> mya_glass_gui$clipped(g,
+                    (int) (selectionX - halfW), (int) (selectionY - halfH),
+                    (int) Math.ceil(selectionX + halfW), (int) Math.ceil(selectionY + halfH),
+                    fScreen != null ? mya_glass_gui$collectBlockers(fScreen) : List.of(),
+                    () -> HotbarLayout.drawPill(g, selectionX, selectionY, halfW, halfH, pill));
+            LiquidGlassUniforms.get().pendingHudItems = drawSelection.andThen(drawItems);
             LiquidGlassUniforms.get().tryApplyBlur(context);
         } else {
-            // The glass pass first (plate under the items), then the items, then the lens over them.
+            // The glass pass first (plate under the items), then the pill and the items, then the lens over them.
             LiquidGlassUniforms.get().tryApplyBlur(context);
-            mya_glass_gui$drawUnderLens(context, drawItems, firstCentre + selectedSlot * HotbarLayout.PITCH, centreY,
-                    (float) deltaSeconds);
+            HotbarLayout.drawPill(context, selectionX, selectionY, halfW, halfH, pill);
+            if (motion.lift() > 0.02f) {
+                mya_glass_gui$drawUnderLens(context, drawItems);
+            } else {
+                drawItems.accept(context);
+            }
         }
         LiquidGlassUniforms.get().deferPin = false;
     }
 
-    /** Draws the hotbar items with the slot lens on the selected slot, gliding there as the selection changes. */
+    /** Draws the hotbar items with the lifted lens over them. */
     @Unique
     private void mya_glass_gui$drawUnderLens(GuiGraphicsExtractor context,
-                                             java.util.function.Consumer<GuiGraphicsExtractor> drawItems,
-                                             int centerX, int centerY, float deltaSeconds) {
-        SlotLens lens = SlotLens.hotbar();
-        lens.target(centerX, centerY);
-        if (!lens.update(this, deltaSeconds, false)) {
-            drawItems.accept(context);
-            return;
-        }
+                                             java.util.function.Consumer<GuiGraphicsExtractor> drawItems) {
         LensStrata strata = (LensStrata) ((DrawContextAccessor) context).getGuiRenderState();
         strata.mya_glass_gui$backdropBeforeNextStratum();
         HeldDecorations.start();
@@ -198,7 +185,7 @@ public abstract class InGameHudMixin {
         } finally {
             decorations = HeldDecorations.take();
         }
-        SlotLensPass.active = lens;
+        SlotLensPass.active = SlotLens.hotbar();
         strata.mya_glass_gui$lensBeforeNextStratum();
         for (var decoration : decorations) {
             decoration.accept(context);
@@ -210,15 +197,6 @@ public abstract class InGameHudMixin {
         WidgetStyle st = new WidgetStyle().tint(0x000000, 0.3f).layer(0);
         if (menuOpen) {
             st.exactBlurRadius(1).refractionThickness(0.5f).refractionFactor(1.5f).refractionDispersion(0f);
-        }
-        return st;
-    }
-
-    @Unique
-    private static WidgetStyle mya_glass_gui$selectorStyle(boolean menuOpen) {
-        WidgetStyle st = WidgetStyle.lens().layer(1);
-        if (menuOpen) {
-            st.exactBlurRadius(1).refractionThickness(3f).refractionDispersion(0f);
         }
         return st;
     }
@@ -237,13 +215,21 @@ public abstract class InGameHudMixin {
     /** Draws a hotbar slot, leaving out the parts that a menu widget covers. */
     @Unique
     private void mya_glass_gui$extractSlotClipped(GuiGraphicsExtractor context, int x, int y, DeltaTracker tick, Player player, ItemStack stack, int seed, List<int[]> blockers) {
+        // Slot area including the stack-count text.
+        mya_glass_gui$clipped(context, x - 1, y - 1, x + 18, y + 18, blockers,
+                () -> this.extractSlot(context, x, y, tick, player, stack, seed));
+    }
+
+    /** Draws something lying in the given area, leaving out the parts that a menu widget covers. */
+    @Unique
+    private static void mya_glass_gui$clipped(GuiGraphicsExtractor context, int x0, int y0, int x1, int y1,
+                                              List<int[]> blockers, Runnable draw) {
         if (blockers.isEmpty()) {
-            this.extractSlot(context, x, y, tick, player, stack, seed);
+            draw.run();
             return;
         }
-        // Slot area including the stack-count text.
         List<int[]> parts = new ArrayList<>();
-        parts.add(new int[]{x - 1, y - 1, x + 18, y + 18});
+        parts.add(new int[]{x0, y0, x1, y1});
         for (int[] b : blockers) {
             List<int[]> next = new ArrayList<>();
             for (int[] r : parts) {
@@ -262,7 +248,7 @@ public abstract class InGameHudMixin {
         }
         for (int[] p : parts) {
             context.enableScissor(p[0], p[1], p[2], p[3]);
-            this.extractSlot(context, x, y, tick, player, stack, seed);
+            draw.run();
             context.disableScissor();
         }
     }

@@ -101,6 +101,8 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
     private static final int ICON_TEXTURE = 72;
 
     private static final int BLUE = 0xFF3291FF;
+    /** The same style as the inventory plate: the shader turns this dark tint into a 10% white veil. */
+    private static final int PANEL_TINT = 0x000000;
     private static final int GREEN = 0xFF34C759;
     private static final int WHITE = 0xFFFFFFFF;
 
@@ -126,6 +128,9 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
     private float scroll;
     private boolean restartShown;
     private AbstractSliderButton pressedSlider;
+    /** The done button or sidebar item being held: like the other buttons, they act on release. */
+    private boolean donePressed;
+    private Category pressedCategory;
 
     private int left, top, panelHeight, sideWidth, contentX, contentWidth, viewTop, viewBottom;
     private float itemPitch;
@@ -357,6 +362,8 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
     @Override
     public void removed() {
         pressedSlider = null;
+        donePressed = false;
+        pressedCategory = null;
         for (OptionsSubScreen source : List.copyOf(sources.values())) {
             close(source);
         }
@@ -435,16 +442,12 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean isDouble) {
+        donePressed = false;
+        pressedCategory = null;
         if (click.button() == 0) {
-            if (onDone(click.x(), click.y())) {
-                AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
-                onClose();
-                return true;
-            }
-            Category hit = categoryAt(click.x(), click.y());
-            if (hit != null) {
-                AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
-                select(hit);
+            donePressed = onDone(click.x(), click.y());
+            pressedCategory = categoryAt(click.x(), click.y());
+            if (donePressed || pressedCategory != null) {
                 return true;
             }
         }
@@ -462,6 +465,22 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
     @Override
     public boolean mouseReleased(MouseButtonEvent release) {
         pressedSlider = null;
+        if (release.button() == 0 && (donePressed || pressedCategory != null)) {
+            // Letting go somewhere else cancels.
+            boolean done = donePressed && onDone(release.x(), release.y());
+            Category hit = categoryAt(release.x(), release.y()) == pressedCategory ? pressedCategory : null;
+            donePressed = false;
+            pressedCategory = null;
+            if (done || hit != null) {
+                AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
+                if (done) {
+                    onClose();
+                } else {
+                    select(hit);
+                }
+            }
+            return true;
+        }
         return super.mouseReleased(release);
     }
 
@@ -529,9 +548,11 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
         scale = minecraft.getWindow().getGuiScale();
         placeWidgets();
 
-        glass(context, left, top, sideWidth, panelHeight, 19f, 12);
-        glass(context, contentX, top, contentWidth, panelHeight, 19f, 12);
-        glass(context, contentX + contentWidth - 39, top + 7, 30, 30, 15f, 13);
+        glass(context, left, top, sideWidth, panelHeight, 19f, PANEL_TINT, 0.16f, 12, 0f);
+        glass(context, contentX, top, contentWidth, panelHeight, 19f, PANEL_TINT, 0.16f, 12, 0f);
+        // The done button is the prominent one, filled with blue. Held, it looks pressed like the other buttons.
+        float held = donePressed && onDone(mouseX, mouseY) ? 1f : 0f;
+        glass(context, contentX + contentWidth - 39, top + 7, 30, 30, 15f, BLUE & 0xFFFFFF, 1f, 13, held);
 
         drawSidebar(context, mouseX, mouseY);
 
@@ -563,12 +584,14 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
         super.extractRenderState(context, mouseX, mouseY, partialTick);
     }
 
-    private void glass(GuiGraphicsExtractor context, int x, int y, int w, int h, float radius, int layer) {
-        // The same style as the inventory plate: a 10% white veil.
+    private void glass(GuiGraphicsExtractor context, int x, int y, int w, int h, float radius, int tint, float alpha,
+            int layer, float held) {
         ReGlassApi.create(context)
                 .dimensions(x, y, w, h)
                 .cornerRadius(radius)
-                .style(WidgetStyle.create().tint(0x000000, 0.16f).layer(layer))
+                .hover(held)
+                .focus(held)
+                .style(WidgetStyle.create().tint(tint, alpha).layer(layer))
                 .render();
     }
 

@@ -384,7 +384,8 @@ void main() {
             float sizeFrac = min(wrc.z, wrc.w) / inSize.y;           // short side as a fraction of screen height
             float large = smoothstep(0.25, 0.55, sizeFrac);          // 0 for buttons/small panels, 1 for the big GUI plate
             // Clear / Regular / Tinted: scale the white veil. At Regular every neutral plate is 10% white, whatever its size.
-            tint.a = clamp(tint.a * VeilScale, 0.0, 0.6);
+            // A (nearly) opaque tint marks a prominent button, such as the blue done button: it is not capped.
+            tint.a = tint.a > 0.9 ? tint.a : clamp(tint.a * VeilScale, 0.0, 0.6);
 
             float refThickness = o0.x;
             float refFactor = o0.y;

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import jp.mya.glassgui.client.GuiPattern;
+import jp.mya.glassgui.client.runtime.PendingPress;
 import jp.mya.glassgui.client.runtime.PlatformInput;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
@@ -20,11 +21,6 @@ import jp.mya.glassgui.client.api.WidgetStyle;
 
 @Mixin(AbstractButton.class)
 public abstract class PressableWidgetMixin extends AbstractWidget {
-    @Unique
-    private int mya_glass_gui$pressedButton = -1;
-    @Unique
-    private Object mya_glass_gui$pressedScreen;
-
     protected PressableWidgetMixin(int x, int y, int width, int height, Component message) {
         super(x, y, width, height, message);
     }
@@ -34,43 +30,28 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
         return ReGlassConfig.INSTANCE.features.enableRedesign && ReGlassConfig.INSTANCE.features.buttons;
     }
 
-    @Unique
-    private static Object mya_glass_gui$currentScreen() {
-        return Minecraft.getInstance().gui.screen();
-    }
-
-    @Unique
-    private void mya_glass_gui$cancelPress() {
-        mya_glass_gui$pressedButton = -1;
-        mya_glass_gui$pressedScreen = null;
-    }
-
-    // Vanilla acts on the press itself; only the pressed look is tracked here. Acting on release lost clicks:
-    // release is not forwarded by every container, and refocusing the same button cancelled the press.
+    // Acts on release: press here, then the release is delivered by PendingPress.
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean isDouble) {
-        Object screen = mya_glass_gui$currentScreen();
-        boolean clicked = super.mouseClicked(click, isDouble);
-        if (clicked && mya_glass_gui$enabled()) {
-            mya_glass_gui$pressedButton = click.button();
-            mya_glass_gui$pressedScreen = screen;
+        if (!mya_glass_gui$enabled()) {
+            PendingPress.clear();
+            return super.mouseClicked(click, isDouble);
         }
-        return clicked;
+        if (!active || !visible || !isValidClickButton(click.buttonInfo()) || !isMouseOver(click.x(), click.y())) {
+            return false;
+        }
+        PendingPress.start(this, click.button(), release -> {
+            playDownSound(Minecraft.getInstance().getSoundManager());
+            onClick(release, isDouble);
+        });
+        return true;
     }
 
+    /** Whether this button is being held, for the pressed look. */
     @Unique
     private boolean mya_glass_gui$isHeld() {
-        if (mya_glass_gui$pressedButton == -1) {
-            return false;
-        }
-        // Clear a press if its release was lost while changing screens or window focus.
-        if (!mya_glass_gui$enabled() || !active || !visible || mya_glass_gui$pressedScreen != mya_glass_gui$currentScreen()
-                || !PlatformInput.isWindowFocused()
-                || !PlatformInput.isMouseButtonDown(mya_glass_gui$pressedButton)) {
-            mya_glass_gui$cancelPress();
-            return false;
-        }
-        return true;
+        return PendingPress.isFor(this) && mya_glass_gui$enabled() && active && visible
+                && PlatformInput.isWindowFocused() && PlatformInput.isMouseButtonDown(PlatformInput.LEFT_MOUSE_BUTTON);
     }
 
     @Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)

@@ -1,7 +1,10 @@
 package jp.mya.glassgui.client;
 
 import java.util.Arrays;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import jp.mya.glassgui.client.runtime.PendingPress;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -33,6 +36,11 @@ public class ReGlassClient {
         minecraftClient = Minecraft.getInstance();
 
         ReGlassSettingsIO.loadIntoMemory();
+
+        // Every new press drops a waiting one (its release may never have arrived); the release then runs it.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre press) -> PendingPress.clear());
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonReleased.Post release) ->
+                PendingPress.release(release.getScreen(), release.getMouseButtonEvent()));
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post tickEvent) -> {
             Minecraft client = Minecraft.getInstance();

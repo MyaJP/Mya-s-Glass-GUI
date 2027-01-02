@@ -17,8 +17,13 @@ public final class HotbarLayout {
     /** Distance between the centres of neighbouring items; vanilla's is 20. */
     public static final int PITCH = 24;
     public static final int BAR_HEIGHT = 24;
-    /** From the end of the bar to the first item's place. */
-    public static final int PADDING = 4;
+    /** From the end of the bar to the first item's place: the resting pill sits 2 px inside the bar all round. */
+    public static final int PADDING = 3;
+    /**
+     * The bar's ends are true half circles, as the pill's are. Just under half the height, because the glass shader
+     * eases a radius of exactly half into a continuous capsule.
+     */
+    public static final float END_RADIUS = BAR_HEIGHT * 0.499f;
     public static final int WIDTH = 9 * PITCH + 2 * PADDING;
     /** Half size of the selection lens: a capsule a little taller than the bar, as on iOS. */
     public static final int LENS_HALF_WIDTH = 15;

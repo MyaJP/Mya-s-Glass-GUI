@@ -94,7 +94,7 @@ public abstract class InGameHudMixin {
 
         ci.cancel();
 
-        // The proportions of the iOS tab bar: capsule ends, and the selection lens a little taller than the bar, so that
+        // The proportions of the iOS tab bar: round ends, and the selection lens a little taller than the bar, so that
         // the bar's edge shows through it. The bar sits 1 px off the bottom edge to keep the whole lens on screen.
         int hotbarWidth = HotbarLayout.WIDTH;
         int barHeight = HotbarLayout.BAR_HEIGHT;
@@ -104,7 +104,7 @@ public abstract class InGameHudMixin {
         int firstCentre = x + HotbarLayout.PADDING + HotbarLayout.PITCH / 2;
         ReGlassApi.create(context)
                 .dimensions(x, barY, hotbarWidth, barHeight)
-                .cornerRadius(barHeight * 0.5f)
+                .cornerRadius(HotbarLayout.END_RADIUS)
                 .style(mya_glass_gui$plateStyle(false))
                 .render();
 

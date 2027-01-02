@@ -19,11 +19,6 @@ public final class HotbarLayout {
     public static final int BAR_HEIGHT = 24;
     /** From the end of the bar to the first item's place: the resting pill sits 2 px inside the bar all round. */
     public static final int PADDING = 3;
-    /**
-     * The bar's ends are true half circles, as the pill's are. Just under half the height, because the glass shader
-     * eases a radius of exactly half into a continuous capsule.
-     */
-    public static final float END_RADIUS = BAR_HEIGHT * 0.499f;
     public static final int WIDTH = 9 * PITCH + 2 * PADDING;
     /** Half size of the selection lens: a capsule a little taller than the bar, as on iOS. */
     public static final int LENS_HALF_WIDTH = 15;
@@ -46,7 +41,7 @@ public final class HotbarLayout {
 
     private HotbarLayout() {}
 
-    /** Draws the resting selection, a white capsule, at the given share of its strength. */
+    /** Draws the resting selection, a white capsule with the curve of the bar, at the given share of its strength. */
     public static void drawPill(GuiGraphicsExtractor context, float cx, float cy, float halfW, float halfH, float strength) {
         int alpha = Math.round(PILL_ALPHA * strength);
         if (alpha <= 0) {
@@ -59,7 +54,7 @@ public final class HotbarLayout {
         int y0 = Math.round((cy - halfH) * scale);
         int width = Math.round((cx + halfW) * scale) - x0;
         int height = Math.round((cy + halfH) * scale) - y0;
-        Shapes.round(context, x0, y0, width, height, height * 0.5f, alpha << 24 | 0xFFFFFF);
+        Shapes.capsule(context, x0, y0, width, height, alpha << 24 | 0xFFFFFF);
         context.pose().popMatrix();
     }
 

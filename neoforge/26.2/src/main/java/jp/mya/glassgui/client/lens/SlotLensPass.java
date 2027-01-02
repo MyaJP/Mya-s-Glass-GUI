@@ -110,7 +110,7 @@ public final class SlotLensPass {
                             : lens == SlotLens.hotbar() ? HOTBAR_MAGNIFICATION : CONTENT_MAGNIFICATION)
                     .putVec4(lens.targetX() * scale, main.height - lens.targetY() * scale,
                             lens.pitch() * scale, lens.pitch() * scale)
-                    .putVec4(lens.motion(), lens.magnify(), 0f, 0f);
+                    .putVec4(lens.motion(), lens.magnify(), lens == SlotLens.hotbar() ? 1f : 0f, 0f);
         }
 
         GuiRenderer guiRenderer = ((GameRendererAccessor) mc.gameRenderer).getGuiRenderer();

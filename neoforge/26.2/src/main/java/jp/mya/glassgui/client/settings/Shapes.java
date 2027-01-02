@@ -16,12 +16,60 @@ import net.minecraft.resources.Identifier;
  */
 public final class Shapes {
     private static final Map<Integer, Identifier> CORNERS = new HashMap<>();
+    private static final Map<Long, Identifier> CAPSULES = new HashMap<>();
 
     private Shapes() {}
 
     /** A capsule (circular ends) when {@code radius} reaches half the height. */
     public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, float radius, int argb) {
         draw(g, x, y, w, h, radius, false, argb);
+    }
+
+    /**
+     * A capsule with continuous curvature, as the glass draws one (sdgBox in liquid_glass_gui.fsh): the ends ease out
+     * of the long side, starting 1.28 half-heights from the tip. One texture per size.
+     */
+    public static void capsule(GuiGraphicsExtractor g, int x, int y, int w, int h, int argb) {
+        if (w <= 0 || h <= 0 || (argb >>> 24) == 0) {
+            return;
+        }
+        long key = (long) w << 32 | h;
+        Identifier id = CAPSULES.get(key);
+        if (id == null) {
+            NativeImage image = new NativeImage(w, h, false);
+            for (int j = 0; j < h; j++) {
+                for (int i = 0; i < w; i++) {
+                    double dist = capsuleDistance(Math.abs(i + 0.5 - w / 2.0), Math.abs(j + 0.5 - h / 2.0), w / 2.0, h / 2.0);
+                    int a = (int) Math.round(255.0 * Math.clamp(0.5 - dist, 0.0, 1.0));
+                    image.setPixel(i, j, (a << 24) | 0xFFFFFF);
+                }
+            }
+            id = Identifier.fromNamespaceAndPath("mya_glass_gui", "settings/capsule_" + w + "x" + h);
+            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "mya_glass_gui capsule", image));
+            CAPSULES.put(key, id);
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, h, w, h, argb);
+    }
+
+    /** Distance from the edge of a continuous capsule, negative inside; {@code ax, ay} from its centre, both positive. */
+    static double capsuleDistance(double ax, double ay, double halfW, double halfH) {
+        double shortHalf = Math.min(halfW, halfH);
+        double longHalf = Math.max(halfW, halfH);
+        if (longHalf <= shortHalf * 1.001) {
+            return Math.hypot(ax, ay) - shortHalf;
+        }
+        double along = halfW > halfH ? ax : ay;
+        double across = halfW > halfH ? ay : ax;
+        double ext = Math.min(shortHalf * 1.28, longHalf);
+        double power = ext / shortHalf;
+        double into = Math.max(along - (longHalf - ext), 0.0);
+        double t = Math.max(into / ext, 1e-6);
+        double sx = t < 1.0 ? shortHalf * Math.pow(t, power) : shortHalf + (into - ext);
+        double slope = t < 1.0 ? Math.pow(t, power - 1.0) : 1.0;
+        double length = Math.hypot(sx, across);
+        // The field is flatter than a true distance where the curve leaves the straight side; undo that for a sharp edge.
+        double gradient = Math.hypot(sx * slope, across) / Math.max(length, 1e-6);
+        return (length - shortHalf) / Math.max(gradient, 0.5);
     }
 
     /** A rounded rectangle with the continuous corner used on the glass (it starts earlier than a circular arc). */

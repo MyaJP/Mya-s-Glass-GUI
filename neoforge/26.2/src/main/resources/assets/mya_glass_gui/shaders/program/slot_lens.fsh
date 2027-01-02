@@ -18,7 +18,7 @@ layout(std140) uniform LensInfo {
     vec4 Rect;  // centre x, y (framebuffer px, bottom-left origin), half width, half height
     vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification (0 = a slider thumb)
     vec4 Grid;  // a slot centre x, y, and the distance between slot centres x, y (px)
-    vec4 Extra; // x = how much the lens is moving, y = how far it magnifies, both 0..1
+    vec4 Extra; // x = how much the lens is moving, y = how far it magnifies (both 0..1), z = 1 for a continuous capsule
 };
 
 out vec4 fragColor;
@@ -45,6 +45,24 @@ const float OVALIZATION = 0.5;
 // and is a superellipse, so the curvature does not jump where it leaves the straight edge.
 vec3 lensShape(vec2 p) {
     float r = min(Shape.x, min(Rect.z, Rect.w));
+    // The hotbar's lens (Extra.z) is the same continuous capsule as its bar and pill (sdgBox in liquid_glass_gui.fsh).
+    float hs = min(Rect.z, Rect.w);
+    float hl = max(Rect.z, Rect.w);
+    if (Extra.z > 0.5 && hl > hs * 1.001) {
+        bool horizontal = Rect.z > Rect.w;
+        vec2 a = horizontal ? abs(p) : abs(p.yx);
+        float ext = min(hs * 1.28, hl);
+        float power = ext / hs;
+        float x = max(a.x - (hl - ext), 0.0);
+        float t = max(x / ext, 1e-6);
+        float sx = (t < 1.0) ? hs * pow(t, power) : hs + (x - ext);
+        float ds = (t < 1.0) ? pow(t, power - 1.0) : 1.0;
+        vec2 along = vec2(sx * ds, a.y);
+        float len = length(along);
+        vec2 cn = (len > 1e-7) ? along / len : vec2(0.0, 1.0);
+        vec2 cs = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+        return vec3(length(vec2(sx, a.y)) - hs, cs * (horizontal ? cn : cn.yx));
+    }
     float rc = min(r * 1.28, min(Rect.z, Rect.w));
     float e = 2.0 + 0.67 * clamp((rc / max(r, 1e-6) - 1.0) / 0.28, 0.0, 1.0);
     vec2 w = abs(p) - (Rect.zw - rc);

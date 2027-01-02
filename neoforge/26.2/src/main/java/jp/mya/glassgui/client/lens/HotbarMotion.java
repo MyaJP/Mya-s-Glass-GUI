@@ -3,8 +3,16 @@ package jp.mya.glassgui.client.lens;
 /**
  * How the hotbar's selection moves, as the one of the iOS tab bar does: at rest a flat pill a little smaller than the
  * lens. A change of slot counts as a tap: the pill lifts into the lens, slides over on a spring while stretching ahead,
- * and drops back as soon as it arrives; the squeeze of the landing then runs on the flat pill. Values and rules:
- * liquid_glass_widgets (IndicatorJellyPhysics, logged from the iOS 27 UITabBar), MIT.
+ * and drops back as soon as it arrives; the squeeze of the landing then runs on the flat pill.
+ * Where the values come from:
+ * <ul>
+ * <li>lifting and dropping: the liquid lens springs read out of UIKitCore on the device (Innei's analysis; the lift
+ * spring also in IOS-Fluid-Secret, iOS 27.2.1);</li>
+ * <li>travel: fitted to a two-tab tap recorded on an iPhone with iOS 27 (positions published by shayann07/liquidglass,
+ * review/atlas/selector-2026-12-22);</li>
+ * <li>stretch, squeeze and the rules: liquid_glass_widgets (IndicatorJellyPhysics, logged from the UITabBar of the
+ * iOS 27 simulator), MIT.</li>
+ * </ul>
  * No Minecraft classes, so that it can be run on its own.
  */
 public final class HotbarMotion {
@@ -27,18 +35,21 @@ public final class HotbarMotion {
     private final float liftedHalfW, liftedHalfH, pitch;
     private final int lastSlot;
 
+    /** The lens springs of _UILiquidLensView: it lifts fast with a small pop, and sinks back more slowly. */
+    private static final float LIFT_PERIOD = 0.27f, LIFT_ZETA = 0.625f, DROP_PERIOD = 0.5f, DROP_ZETA = 0.7f;
+
     /** Position in slots. */
-    private final Spring position = new Spring(0.35f, 0.85f);
+    private final Spring position = new Spring(0.32f, 0.87f);
     /** A slower follower: where it runs past the position, the lens is squeezed by that much. */
     private final Spring trail = new Spring(0.66f, 0.69f);
-    private final Spring lift = new Spring(0.30f, 0.85f);
+    private final Spring lift = new Spring(LIFT_PERIOD, LIFT_ZETA);
     /** The edge facing the destination pulled ahead, as a share of the width. */
     private final Spring stretch = new Spring(0.41f, 0.85f);
     private final Spring flatten = new Spring(0.35f, 1f);
 
     private int target = -1;
     private float since;
-    private boolean stretching, flattening;
+    private boolean lifting, stretching, flattening;
     private float direction = 1f, pending;
     private float squeezeShare = SQUEEZE_SHARE;
     private float x, halfW = REST_HALF_W, halfH = REST_HALF_H;
@@ -72,7 +83,11 @@ public final class HotbarMotion {
                 flattening = false;
                 flatten.aim(0f, 0.20f, 1f);
             }
-            lift.target = Math.abs(position.value - target) > ARRIVED ? 1f : 0f;
+            boolean away = Math.abs(position.value - target) > ARRIVED;
+            if (away != lifting) {
+                lifting = away;
+                lift.aim(away ? 1f : 0f, away ? LIFT_PERIOD : DROP_PERIOD, away ? LIFT_ZETA : DROP_ZETA);
+            }
             position.step(h);
             trail.step(h);
             lift.step(h);

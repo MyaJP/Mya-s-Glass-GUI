@@ -102,7 +102,9 @@ public final class SlotLensPass {
         try (var map = lensInfo.map(false, true)) {
             Std140Builder.intoBuffer(map.data())
                     .putVec4(lens.x() * scale, main.height - lens.y() * scale, lens.halfWidth() * scale, lens.halfHeight() * scale)
-                    .putVec4(lens.radius() * scale, scale, lens.presence(), CONTENT_MAGNIFICATION)
+                    // A magnification of 0 tells the shader this is a slider thumb, which bends differently.
+                    .putVec4(lens.radius() * scale, scale, lens.presence(),
+                            lens == SlotLens.knob() ? 0f : CONTENT_MAGNIFICATION)
                     .putVec4(lens.targetX() * scale, main.height - lens.targetY() * scale,
                             lens.pitch() * scale, lens.pitch() * scale);
         }

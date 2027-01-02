@@ -16,7 +16,7 @@ layout(std140) uniform SamplerInfo {
 
 layout(std140) uniform LensInfo {
     vec4 Rect;  // centre x, y (framebuffer px, bottom-left origin), half width, half height
-    vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification
+    vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification (0 = a slider thumb)
     vec4 Grid;  // a slot centre x, y, and the distance between slot centres x, y (px)
 };
 
@@ -86,6 +86,14 @@ vec3 layered(vec2 back, vec2 warped, float reveal, float others, float zoom) {
     return mix(under, top, cover * reveal);
 }
 
+// ---- Slider thumb ----------------------------------------------------------------------------------------------
+// UISlider's lifted thumb is a different lens from the tab bar's: clear across the middle, and only a narrow band at
+// the rim reads from further inside. So the track keeps its own shape and flares into the two ends, as in an iOS 27
+// screenshot (liquid_glass_widgets, ios27_parity_light). No dispersion. Points of the 37.2 pt tall thumb.
+const float THUMB_HALF_PT = 18.6;
+const float THUMB_DISP = 6.5;
+const float THUMB_BAND = 4.5;
+
 // ---- Rim: thin and neutral, lit from above and below -----------------------------------------------------------
 const float HAIRLINE = 0.22;      // the outline darkens by this share at the sides, less toward the lit top and bottom
 const float RIM_CORE = 0.30;      // crisp highlight just inside the outline
@@ -136,8 +144,13 @@ void main() {
     float others = max(motion, clamp(distance(Rect.xy, Grid.xy) / (4.0 * u), 0.0, 1.0));
 
     vec3 col;
+    bool thumb = Shape.w < 0.5;
     float split = SPLIT * k * a * clamp(1.0 - depth / (SPLIT_BAND * k), 0.0, 1.0);
-    if (split > 0.2) {
+    if (thumb) {
+        float kt = Rect.w / THUMB_HALF_PT;
+        float band = clamp(1.0 - depth / (THUMB_BAND * kt), 0.0, 1.0);
+        col = texture(Sampler0, (coord - n * THUMB_DISP * kt * a * band * band) / InSize).rgb;
+    } else if (split > 0.2) {
         vec2 dir = vec2(rel.y, rel.x);
         float dl = length(dir);
         dir = dl > 1e-4 ? dir / dl : vec2(0.0);
@@ -170,7 +183,9 @@ void main() {
     float inset = max(d - line, 0.0) / pt;
     float rim = lobes * ease * (RIM_CORE * exp(-inset / 0.9) + RIM_TAIL * exp(-inset / 4.0)) * (1.0 - hairline);
     col = clamp(col + a * rim, 0.0, 1.0);
-    col = mix(col, n.x < 0.0 ? WARM : COOL, a * TINT * abs(n.x) * exp(-inset / 2.5) * (1.0 - hairline));
+    if (!thumb) {
+        col = mix(col, n.x < 0.0 ? WARM : COOL, a * TINT * abs(n.x) * exp(-inset / 2.5) * (1.0 - hairline));
+    }
 
     fragColor = vec4(mix(outside, col, smoothstep(-0.75, 0.75, d)), 1.0);
 }

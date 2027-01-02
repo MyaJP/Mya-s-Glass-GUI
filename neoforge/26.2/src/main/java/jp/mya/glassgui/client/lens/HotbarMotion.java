@@ -2,20 +2,22 @@ package jp.mya.glassgui.client.lens;
 
 /**
  * How the hotbar's selection moves, as the one of the iOS tab bar does: at rest a flat pill a little smaller than the
- * lens; on a change it lifts into the lens, slides over on a spring, stretches ahead, squeezes as it lands and settles
- * back into the pill. Values: liquid_glass_widgets (IndicatorJellyPhysics, read from iOS 27 UIKit), MIT.
+ * lens. A change of slot counts as a tap: the pill lifts into the lens, slides over on a spring while stretching ahead,
+ * and drops back as soon as it arrives; the squeeze of the landing then runs on the flat pill. Values and rules:
+ * liquid_glass_widgets (IndicatorJellyPhysics, logged from the iOS 27 UITabBar), MIT.
  * No Minecraft classes, so that it can be run on its own.
  */
 public final class HotbarMotion {
     /** Half size of the resting pill in GUI pixels. */
     private static final float REST_HALF_W = 13f, REST_HALF_H = 10f;
-    /** Seconds the lens stays lifted after a change, even once it has arrived. */
-    private static final float LIFTED_FOR = 0.42f;
+    /** The lens is up only while the selection is farther than this from its slot, in slots. */
+    private static final float ARRIVED = 0.1f;
     /**
-     * The most a landing may squeeze the lens: what iOS does after a move of four tabs. A hotbar move can be twice as far,
-     * from one end to the other, which would stand the lens on end.
+     * How much of the follower's overshoot becomes squeeze, so that a move of 1, 2 or 4 slots narrows the selection to
+     * what was measured on iOS: 0.96, 0.93 and 0.85 of its width. The library goes deeper than that on purpose.
      */
-    private static final float MAX_SQUEEZE = 0.2f;
+    private static final float SQUEEZE_SHARE = 0.76f;
+    private static final float MAX_SQUEEZE = 0.4f;
 
     private final float liftedHalfW, liftedHalfH, pitch;
     private final int lastSlot;
@@ -48,7 +50,6 @@ public final class HotbarMotion {
             target = slot;
             position.jump(slot);
             trail.jump(slot);
-            since = LIFTED_FOR;
         } else if (slot != target) {
             select(slot);
         }
@@ -65,7 +66,7 @@ public final class HotbarMotion {
                 flattening = false;
                 flatten.aim(0f, 0.20f, 1f);
             }
-            lift.target = since < LIFTED_FOR || Math.abs(position.value - target) > 0.1f ? 1f : 0f;
+            lift.target = Math.abs(position.value - target) > ARRIVED ? 1f : 0f;
             position.step(h);
             trail.step(h);
             lift.step(h);
@@ -108,7 +109,7 @@ public final class HotbarMotion {
         float right = Math.max(stretch.value, 0f);
         float left = Math.min(stretch.value, 0f);
         float height = 1f - 0.55f * Math.abs(stretch.value) - flatten.value;
-        float overshoot = (trail.value - lead) * direction;
+        float overshoot = (trail.value - lead) * direction * SQUEEZE_SHARE;
         if (overshoot > 0f) {
             // The squeeze comes almost entirely from the trailing side, and the lens bulges.
             float squish = Math.min(overshoot, MAX_SQUEEZE);
@@ -121,13 +122,13 @@ public final class HotbarMotion {
             }
             height *= 1f + 1.15f * squish;
         }
-        // At the ends of the bar the leading edge stays on the last slot.
-        if (direction > 0f) {
-            right -= Math.max(0f, lead - lastSlot + right);
-        } else {
-            left += Math.max(0f, -lead - left);
-        }
         float w = REST_HALF_W + (liftedHalfW - REST_HALF_W) * lift.value;
+        // At the ends of the bar the leading edge stays where it rests on the last slot.
+        if (direction > 0f) {
+            right -= Math.max(0f, (lead - lastSlot) * pitch + right * 2f * w) / (2f * w);
+        } else {
+            left += Math.max(0f, -lead * pitch - left * 2f * w) / (2f * w);
+        }
         float h = REST_HALF_H + (liftedHalfH - REST_HALF_H) * lift.value;
         x = lead * pitch + (right + left) * w;
         halfW = w * Math.max(1f + right - left, 0.05f);
@@ -140,16 +141,8 @@ public final class HotbarMotion {
     public float halfHeight() { return halfH; }
     /** How far the lens is lifted out of the pill, 0 to 1. */
     public float lift() { return Math.max(0f, Math.min(1f, lift.value)); }
-    /**
-     * How much of the resting pill shows. It fades against the lens over half the lift: faster, and there is a moment
-     * while settling with next to nothing to show which slot is selected.
-     */
-    public float restAlpha() { return Math.max(0f, 1f - lift() / 0.5f); }
-    /**
-     * How fast the selection is going, 0 to 1: the items under the lens bend only then. Landed, a squeezed lens would
-     * smear them.
-     */
-    public float moving() { return Math.min(1f, Math.abs(position.velocity) / 6f); }
+    /** How much of the resting pill shows: gone once the lens is 15% up, as on iOS. */
+    public float restAlpha() { return Math.max(0f, 1f - lift() / 0.15f); }
 
     private static final class Spring {
         float value, velocity, target;

@@ -108,7 +108,7 @@ public abstract class InGameHudMixin {
                 .style(mya_glass_gui$plateStyle(false))
                 .render();
 
-        // A flat pill at rest; on a change it lifts into a lens, as the selection of the iOS tab bar does.
+        // A flat pill at rest; on a change it lifts into a lens until it arrives, as the selection of the iOS tab bar does.
         int selectedSlot = player.getInventory().getSelectedSlot();
         HotbarMotion motion = this.mya_glass_gui$motion;
         motion.update(selectedSlot, tickCounter.getRealtimeDeltaTicks() / 20f);
@@ -119,7 +119,7 @@ public abstract class InGameHudMixin {
         float halfW = motion.halfWidth();
         float halfH = motion.halfHeight();
         float pill = motion.restAlpha();
-        SlotLens.hotbar().pose(selectionX, selectionY, halfW, halfH, motion.lift(), motion.moving(),
+        SlotLens.hotbar().pose(selectionX, selectionY, halfW, halfH, motion.lift(), 1f,
                 firstCentre + selectedSlot * HotbarLayout.PITCH, centreY);
 
         ItemStack offHandStack = player.getOffhandItem();

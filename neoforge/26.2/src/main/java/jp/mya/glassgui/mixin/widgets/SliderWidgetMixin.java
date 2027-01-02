@@ -16,6 +16,7 @@ import jp.mya.glassgui.client.LiquidGlassUniforms;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
+import jp.mya.glassgui.client.settings.RowWidgets;
 import jp.mya.glassgui.mixin.accessor.SliderWidgetAccessor;
 
 @Mixin(AbstractSliderButton.class)
@@ -32,6 +33,11 @@ public abstract class SliderWidgetMixin extends AbstractWidget {
 
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"), cancellable = true)
     private void onRenderWidget(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        // The settings screen draws this slider as a row of its own.
+        if (RowWidgets.contains(this)) {
+            ci.cancel();
+            return;
+        }
         if (!ReGlassConfig.INSTANCE.features.enableRedesign || !ReGlassConfig.INSTANCE.features.sliders) {
             return;
         }

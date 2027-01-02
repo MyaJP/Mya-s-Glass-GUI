@@ -49,5 +49,20 @@
   "mya_glass_gui.config.tinted": "ティント",
   "mya_glass_gui.config.gui_pattern": "GUIパターン",
   "mya_glass_gui.config.pattern_1": "1（スロット群がガラス）",
-  "mya_glass_gui.config.pattern_2": "2（大きなガラス板）"
+  "mya_glass_gui.config.pattern_2": "2（大きなガラス板）",
+  "mya_glass_gui.settings.title": "設定",
+  "mya_glass_gui.settings.game": "ゲーム",
+  "mya_glass_gui.settings.video": "ビデオ",
+  "mya_glass_gui.settings.sound": "サウンド",
+  "mya_glass_gui.settings.controls": "操作",
+  "mya_glass_gui.settings.language": "言語",
+  "mya_glass_gui.settings.chat": "チャット",
+  "mya_glass_gui.settings.skin": "スキン",
+  "mya_glass_gui.settings.packs": "リソースパック",
+  "mya_glass_gui.settings.accessibility": "アクセシビリティ",
+  "mya_glass_gui.settings.other": "その他",
+  "mya_glass_gui.settings.sodium": "Sodiumの設定",
+  "mya_glass_gui.settings.classic": "従来の設定画面",
+  "mya_glass_gui.settings.choose_language": "言語を選ぶ",
+  "mya_glass_gui.settings.choose_packs": "リソースパックを選ぶ"
 }

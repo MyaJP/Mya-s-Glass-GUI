@@ -49,5 +49,20 @@
   "mya_glass_gui.config.tinted": "Tinted",
   "mya_glass_gui.config.gui_pattern": "GUI Pattern",
   "mya_glass_gui.config.pattern_1": "1 (glass slot plates)",
-  "mya_glass_gui.config.pattern_2": "2 (one glass pane)"
+  "mya_glass_gui.config.pattern_2": "2 (one glass pane)",
+  "mya_glass_gui.settings.title": "Settings",
+  "mya_glass_gui.settings.game": "Game",
+  "mya_glass_gui.settings.video": "Video",
+  "mya_glass_gui.settings.sound": "Sound",
+  "mya_glass_gui.settings.controls": "Controls",
+  "mya_glass_gui.settings.language": "Language",
+  "mya_glass_gui.settings.chat": "Chat",
+  "mya_glass_gui.settings.skin": "Skin",
+  "mya_glass_gui.settings.packs": "Resource Packs",
+  "mya_glass_gui.settings.accessibility": "Accessibility",
+  "mya_glass_gui.settings.other": "More",
+  "mya_glass_gui.settings.sodium": "Sodium Settings",
+  "mya_glass_gui.settings.classic": "Classic Options Screen",
+  "mya_glass_gui.settings.choose_language": "Choose Language",
+  "mya_glass_gui.settings.choose_packs": "Choose Resource Packs"
 }

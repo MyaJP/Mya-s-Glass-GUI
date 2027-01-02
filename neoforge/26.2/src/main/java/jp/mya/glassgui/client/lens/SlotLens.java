@@ -13,11 +13,23 @@ public final class SlotLens {
     private static final SlotLens INSTANCE = new SlotLens(12f, 12f, 18f);
     /** The HUD hotbar's: no taller than the bar, which sits on the bottom edge of the screen. */
     private static final SlotLens HOTBAR = new SlotLens(11f, 11f, 20f);
+    /** The lifted thumb of a slider on the settings screen: a capsule that sits exactly on the knob. */
+    private static final SlotLens KNOB = new SlotLens(16f, 10f, 1000f);
     /** Corner radius of the resting lens in GUI pixels. */
     private static final float CORNER = 6f;
 
     public static SlotLens get() { return INSTANCE; }
     public static SlotLens hotbar() { return HOTBAR; }
+    public static SlotLens knob() { return KNOB; }
+
+    /** Puts the lens at a place, fully shown and without the spring: a slider thumb stays under the finger. */
+    public void pin(float centerX, float centerY) {
+        x = targetX = centerX;
+        y = targetY = centerY;
+        vx = vy = 0f;
+        presence = 1f;
+        press = 0f;
+    }
 
     /** Distance between the centres of neighbouring slots in GUI pixels. */
     private final float pitch;
@@ -104,7 +116,10 @@ public final class SlotLens {
     public float targetX() { return targetX; }
     public float targetY() { return targetY; }
     public float pitch() { return pitch; }
-    public float radius() { return Math.min(CORNER * scale(), Math.min(halfWidth(), halfHeight())); }
+    public float radius() {
+        float corner = this == KNOB ? Math.min(halfWidth(), halfHeight()) : CORNER * scale();
+        return Math.min(corner, Math.min(halfWidth(), halfHeight()));
+    }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
 

@@ -38,6 +38,8 @@ public class ReGlassClient {
         ReGlassSettingsIO.loadIntoMemory();
 
         // Every new press drops a waiting one (its release may never have arrived); the release then runs it.
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening opening) ->
+                jp.mya.glassgui.client.settings.SidebarSettingsScreen.onScreenOpening(opening));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre press) -> PendingPress.clear());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonReleased.Post release) ->
                 PendingPress.release(release.getScreen(), release.getMouseButtonEvent()));

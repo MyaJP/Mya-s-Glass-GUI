@@ -19,6 +19,8 @@
     "accessor.ShulkerBoxMenuAccessor",
     "accessor.SlotAccessor",
     "accessor.SliderWidgetAccessor",
+    "accessor.OptionsScreenAccessor",
+    "accessor.OptionsSubScreenAccessor",
     "client.AbstractContainerScreenMixin",
     "client.AnvilScreenMixin",
     "client.BeaconPowerButtonMixin",

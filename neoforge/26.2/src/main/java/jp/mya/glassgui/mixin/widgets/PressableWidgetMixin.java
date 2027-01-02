@@ -18,6 +18,7 @@ import jp.mya.glassgui.client.runtime.PlatformInput;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
 import jp.mya.glassgui.client.api.WidgetStyle;
+import jp.mya.glassgui.client.settings.RowWidgets;
 
 @Mixin(AbstractButton.class)
 public abstract class PressableWidgetMixin extends AbstractWidget {
@@ -52,6 +53,14 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
     private boolean mya_glass_gui$isHeld() {
         return PendingPress.isFor(this) && mya_glass_gui$enabled() && active && visible
                 && PlatformInput.isWindowFocused() && PlatformInput.isMouseButtonDown(PlatformInput.LEFT_MOUSE_BUTTON);
+    }
+
+    // The settings screen draws this button as a row of its own.
+    @Inject(method = "extractWidgetRenderState", at = @At("HEAD"), cancellable = true)
+    private void mya_glass_gui$hideRowButton(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (RowWidgets.contains(this)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)

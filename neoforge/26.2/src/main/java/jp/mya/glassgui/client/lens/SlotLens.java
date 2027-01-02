@@ -1,5 +1,8 @@
 package jp.mya.glassgui.client.lens;
 
+import com.mojang.blaze3d.platform.Window;
+import net.minecraft.client.Minecraft;
+
 /**
  * Motion of the slot highlight lens: it follows the hovered slot on a spring, stretches with speed,
  * swells while a mouse button is held and fades out when no slot is hovered.
@@ -28,6 +31,7 @@ public final class SlotLens {
     private float x, y, vx, vy;
     private float presence, press;
     private float missing;
+    private int screenWidth, screenHeight;
 
     private SlotLens(float halfW, float halfH, float slotPitch) {
         pitch = slotPitch;
@@ -49,6 +53,19 @@ public final class SlotLens {
             presence = press = 0f;
         }
         dt = Math.max(0f, Math.min(dt, 0.1f));
+        // A resized window moves every slot: jump with them instead of gliding from the old place.
+        Window window = Minecraft.getInstance().getWindow();
+        if (screenWidth != window.getGuiScaledWidth() || screenHeight != window.getGuiScaledHeight()) {
+            screenWidth = window.getGuiScaledWidth();
+            screenHeight = window.getGuiScaledHeight();
+            if (targeted) {
+                x = targetX;
+                y = targetY;
+                vx = vy = 0f;
+            } else {
+                presence = 0f;
+            }
+        }
         if (targeted) {
             missing = 0f;
             if (presence < 0.02f) {

@@ -112,9 +112,10 @@ public abstract class InGameHudMixin {
 
         int selectedSlot = player.getInventory().getSelectedSlot();
 
-        int targetCircleX = x - 1 + selectedSlot * 20;
+        // Eased relative to the hotbar, so that resizing the window moves the selection with the bar at once.
+        int targetOffset = selectedSlot * 20;
         if (Double.isNaN(this.mya_glass_gui$slotBlobX)) {
-            this.mya_glass_gui$slotBlobX = targetCircleX;
+            this.mya_glass_gui$slotBlobX = targetOffset;
         }
 
         double deltaTicks = tickCounter.getRealtimeDeltaTicks();
@@ -125,9 +126,9 @@ public abstract class InGameHudMixin {
         if (alpha < 0.0) alpha = 0.0;
         if (alpha > 1.0) alpha = 1.0;
 
-        this.mya_glass_gui$slotBlobX += (targetCircleX - this.mya_glass_gui$slotBlobX) * alpha;
+        this.mya_glass_gui$slotBlobX += (targetOffset - this.mya_glass_gui$slotBlobX) * alpha;
 
-        int circleX = (int) Math.round(this.mya_glass_gui$slotBlobX) + 1;
+        int circleX = x + (int) Math.round(this.mya_glass_gui$slotBlobX);
 
         // Behind a menu the selection stays a piece of glass; otherwise it is the slot lens, drawn over the items below.
         if (menuOpen) {

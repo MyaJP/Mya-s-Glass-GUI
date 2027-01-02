@@ -24,7 +24,7 @@ public abstract class SliderWidgetMixin extends AbstractWidget {
     @Unique
     WidgetStyle knobStyle = new WidgetStyle().smoothing(-0.005f).tint(0x000000, 0.1f);
     @Unique
-    private double mya_glass_gui$knobX = Double.NaN;
+    private double mya_glass_gui$knobValue = Double.NaN;
 
     public SliderWidgetMixin(int x, int y, int width, int height, Component message) {
         super(x, y, width, height, message);
@@ -38,18 +38,20 @@ public abstract class SliderWidgetMixin extends AbstractWidget {
 
         ci.cancel();
 
-        double targetKnobX = this.getX() + (((SliderWidgetAccessor) this).getValue() * (this.getWidth() - 4));
-        if (Double.isNaN(this.mya_glass_gui$knobX)) {
-            this.mya_glass_gui$knobX = targetKnobX;
+        // Ease the value, not the screen position: when the window is resized the slider moves and the knob
+        // has to move with it at once instead of gliding in from where the slider used to be.
+        double value = ((SliderWidgetAccessor) this).getValue();
+        if (Double.isNaN(this.mya_glass_gui$knobValue)) {
+            this.mya_glass_gui$knobValue = value;
         }
         double deltaTicks = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
         double deltaSeconds = deltaTicks / 20.0;
         double alpha = 1.0 - Math.exp(-deltaSeconds / 0.08);
         if (alpha < 0.0) alpha = 0.0;
         if (alpha > 1.0) alpha = 1.0;
-        this.mya_glass_gui$knobX += (targetKnobX - this.mya_glass_gui$knobX) * alpha;
+        this.mya_glass_gui$knobValue += (value - this.mya_glass_gui$knobValue) * alpha;
 
-        int knobX = (int)Math.round(this.mya_glass_gui$knobX);
+        int knobX = (int)Math.round(this.getX() + this.mya_glass_gui$knobValue * (this.getWidth() - 4));
         boolean hoveredBg = this.isMouseOver(mouseX, mouseY);
         boolean knobHovered = mouseX >= knobX && mouseX < knobX + 4 && mouseY >= getY() && mouseY < getY() + getHeight();
         boolean focus = this.isFocused();

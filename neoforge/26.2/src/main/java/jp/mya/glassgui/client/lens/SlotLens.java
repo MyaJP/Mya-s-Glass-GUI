@@ -1,6 +1,7 @@
 package jp.mya.glassgui.client.lens;
 
 import com.mojang.blaze3d.platform.Window;
+import jp.mya.glassgui.client.HotbarLayout;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -11,8 +12,9 @@ import net.minecraft.client.Minecraft;
 public final class SlotLens {
     /** Half size of the resting lens in GUI pixels: a rounded square, the shape of a slot. */
     private static final SlotLens INSTANCE = new SlotLens(12f, 12f, 18f);
-    /** The HUD hotbar's: no taller than the bar, which sits on the bottom edge of the screen. */
-    private static final SlotLens HOTBAR = new SlotLens(11f, 11f, 20f);
+    /** The HUD hotbar's: a capsule wider than tall, like the selection of the iOS tab bar. */
+    private static final SlotLens HOTBAR = new SlotLens(
+            HotbarLayout.LENS_HALF_WIDTH, HotbarLayout.LENS_HALF_HEIGHT, HotbarLayout.PITCH);
     /** The lifted thumb of a slider on the settings screen: a capsule that sits exactly on the knob. */
     private static final SlotLens KNOB = new SlotLens(16f, 10f, 1000f);
     /** Corner radius of the resting lens in GUI pixels. */
@@ -117,9 +119,12 @@ public final class SlotLens {
     public float targetY() { return targetY; }
     public float pitch() { return pitch; }
     public float radius() {
-        float corner = this == KNOB ? Math.min(halfWidth(), halfHeight()) : CORNER * scale();
+        float corner = this == KNOB || this == HOTBAR ? Math.min(halfWidth(), halfHeight()) : CORNER * scale();
         return Math.min(corner, Math.min(halfWidth(), halfHeight()));
     }
+
+    /** How much the lens is stretched by moving, from 0 at rest to 1: what is on it bends only then. */
+    public float motion() { return Math.min(1f, 0.7f * Math.abs(stretch(vx) - stretch(vy)) / 3f); }
 
     private float scale() { return (0.72f + 0.28f * presence) * (1f + 0.10f * press); }
 

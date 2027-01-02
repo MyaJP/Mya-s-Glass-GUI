@@ -3,6 +3,7 @@ package jp.mya.glassgui.client;
 import java.util.Arrays;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import jp.mya.glassgui.client.runtime.PendingPress;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,6 +44,10 @@ public class ReGlassClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre press) -> PendingPress.clear());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonReleased.Post release) ->
                 PendingPress.release(release.getScreen(), release.getMouseButtonEvent()));
+
+        // The hotbar is taller than vanilla's, so what sits above it moves up.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderGuiLayerEvent.Pre layer) -> HotbarLayout.beforeLayer(layer));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post layer) -> HotbarLayout.afterLayer(layer));
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post tickEvent) -> {
             Minecraft client = Minecraft.getInstance();

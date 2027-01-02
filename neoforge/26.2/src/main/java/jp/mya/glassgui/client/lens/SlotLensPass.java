@@ -63,7 +63,7 @@ public final class SlotLensPass {
                     .build();
             RenderSystem.getDevice().precompilePipeline(pipeline);
             samplerInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui lens SamplerInfo", 130, 16);
-            lensInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui LensInfo", 130, 48);
+            lensInfo = RenderSystem.getDevice().createBuffer(() -> "mya_glass_gui LensInfo", 130, 64);
         }
         GpuTexture source = main.getColorTexture();
         if (copy == null || copy.getWidth(0) != main.width || copy.getHeight(0) != main.height
@@ -106,7 +106,8 @@ public final class SlotLensPass {
                     .putVec4(lens.radius() * scale, scale, lens.presence(),
                             lens == SlotLens.knob() ? 0f : CONTENT_MAGNIFICATION)
                     .putVec4(lens.targetX() * scale, main.height - lens.targetY() * scale,
-                            lens.pitch() * scale, lens.pitch() * scale);
+                            lens.pitch() * scale, lens.pitch() * scale)
+                    .putVec4(lens.motion(), 0f, 0f, 0f);
         }
 
         GuiRenderer guiRenderer = ((GameRendererAccessor) mc.gameRenderer).getGuiRenderer();

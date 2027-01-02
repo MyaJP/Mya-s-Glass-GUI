@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import jp.mya.glassgui.client.HotbarLayout;
 import jp.mya.glassgui.client.LiquidGlassUniforms;
 import jp.mya.glassgui.client.api.ReGlassApi;
 import jp.mya.glassgui.client.api.ReGlassConfig;
@@ -92,30 +93,26 @@ public abstract class InGameHudMixin {
 
         ci.cancel();
 
-        int hotbarWidth = 182;
-        int hotbarHeight = 22;
+        // The proportions of the iOS tab bar: capsule ends, and the selection lens a little taller than the bar, so that
+        // the bar's edge shows through it. The bar sits 1 px off the bottom edge to keep the whole lens on screen.
+        int hotbarWidth = HotbarLayout.WIDTH;
+        int barHeight = HotbarLayout.BAR_HEIGHT;
+        int lensWidth = 2 * HotbarLayout.LENS_HALF_WIDTH;
+        int lensHeight = 2 * HotbarLayout.LENS_HALF_HEIGHT;
         int x = this.minecraft.getWindow().getGuiScaledWidth() / 2 - hotbarWidth / 2;
-        int offhandY = this.minecraft.getWindow().getGuiScaledHeight() - hotbarHeight;
-
-        // Under a menu the items sit below the plate's glass, so keep the plate's blur minimal to keep them crisp.
-        // Under a menu the items sit below the plate's glass: keep it glass (veil, rim, shadow) but without
-        // blur and edge refraction, so the items underneath stay undistorted.
-        // The plates are drawn inside the 22 px hotbar so that the selection lens is taller than the bar, as on iOS:
-        // the bar's edge then shows through the lens. Its ends are half circles, as on the iOS tab bar, so it runs a
-        // little past the vanilla width to keep the end items and their counts inside.
-        int inset = 2;
-        int reach = 4;
-        int plateHeight = hotbarHeight - 2 * inset;
+        int barY = this.minecraft.getWindow().getGuiScaledHeight() - barHeight - 1;
+        int centreY = barY + barHeight / 2;
+        int firstCentre = x + HotbarLayout.PADDING + HotbarLayout.PITCH / 2;
         ReGlassApi.create(context)
-                .dimensions(x + inset - reach, offhandY + inset, hotbarWidth - 2 * inset + 2 * reach, plateHeight)
-                .cornerRadius(plateHeight * 0.5f)
+                .dimensions(x, barY, hotbarWidth, barHeight)
+                .cornerRadius(barHeight * 0.5f)
                 .style(mya_glass_gui$plateStyle(false))
                 .render();
 
         int selectedSlot = player.getInventory().getSelectedSlot();
 
         // Eased relative to the hotbar, so that resizing the window moves the selection with the bar at once.
-        int targetOffset = selectedSlot * 20;
+        int targetOffset = selectedSlot * HotbarLayout.PITCH;
         if (Double.isNaN(this.mya_glass_gui$slotBlobX)) {
             this.mya_glass_gui$slotBlobX = targetOffset;
         }
@@ -130,13 +127,13 @@ public abstract class InGameHudMixin {
 
         this.mya_glass_gui$slotBlobX += (targetOffset - this.mya_glass_gui$slotBlobX) * alpha;
 
-        int circleX = x + (int) Math.round(this.mya_glass_gui$slotBlobX);
+        int lensX = firstCentre - HotbarLayout.LENS_HALF_WIDTH + (int) Math.round(this.mya_glass_gui$slotBlobX);
 
         // Behind a menu the selection stays a piece of glass; otherwise it is the slot lens, drawn over the items below.
         if (menuOpen) {
             ReGlassApi.create(context)
-                    .dimensions(circleX, offhandY, hotbarHeight, hotbarHeight)
-                    .cornerRadius(6f)
+                    .dimensions(lensX, centreY - HotbarLayout.LENS_HALF_HEIGHT, lensWidth, lensHeight)
+                    .cornerRadius(HotbarLayout.LENS_HALF_HEIGHT)
                     .style(mya_glass_gui$selectorStyle(false))
                     .render();
         }
@@ -146,26 +143,26 @@ public abstract class InGameHudMixin {
         boolean hasOffhand = !offHandStack.isEmpty();
         if (hasOffhand) {
             HumanoidArm arm = player.getMainArm().getOpposite();
-            offhandX = (arm == HumanoidArm.LEFT ? x - hotbarHeight - 4 : x + hotbarWidth + 4);
+            offhandX = (arm == HumanoidArm.LEFT ? x - barHeight - 4 : x + hotbarWidth + 4);
 
             ReGlassApi.create(context)
-                    .dimensions(offhandX + inset, offhandY + inset, plateHeight, plateHeight)
-                    .cornerRadius(plateHeight * 0.5f)
+                    .dimensions(offhandX, barY, barHeight, barHeight)
+                    .cornerRadius(barHeight * 0.5f)
                     .style(mya_glass_gui$plateStyle(false))
                     .render();
         }
 
-        final int fx = x, fy = offhandY, fOffX = offhandX;
+        final int fx = firstCentre - 8, fy = centreY - 8, fOffX = offhandX + barHeight / 2 - 8;
         final boolean fHasOffhand = hasOffhand;
         final ItemStack fOffStack = offHandStack;
         final Screen fScreen = openScreen;
         java.util.function.Consumer<GuiGraphicsExtractor> drawItems = g -> {
             List<int[]> bl = (menuOpen && fScreen != null) ? mya_glass_gui$collectBlockers(fScreen) : List.of();
             for (int i = 0; i < 9; ++i) {
-                mya_glass_gui$extractSlotClipped(g, fx + 3 + i * 20, fy + 3, tickCounter, player, player.getInventory().getItem(i), i + 1, bl);
+                mya_glass_gui$extractSlotClipped(g, fx + i * HotbarLayout.PITCH, fy, tickCounter, player, player.getInventory().getItem(i), i + 1, bl);
             }
             if (fHasOffhand) {
-                mya_glass_gui$extractSlotClipped(g, fOffX + 3, fy + 3, tickCounter, player, fOffStack, 0, bl);
+                mya_glass_gui$extractSlotClipped(g, fOffX, fy, tickCounter, player, fOffStack, 0, bl);
             }
         };
         if (menuOpen) {
@@ -175,7 +172,8 @@ public abstract class InGameHudMixin {
         } else {
             // The glass pass first (plate under the items), then the items, then the lens over them.
             LiquidGlassUniforms.get().tryApplyBlur(context);
-            mya_glass_gui$drawUnderLens(context, drawItems, x + 11 + selectedSlot * 20, offhandY + 11, (float) deltaSeconds);
+            mya_glass_gui$drawUnderLens(context, drawItems, firstCentre + selectedSlot * HotbarLayout.PITCH, centreY,
+                    (float) deltaSeconds);
         }
         LiquidGlassUniforms.get().deferPin = false;
     }

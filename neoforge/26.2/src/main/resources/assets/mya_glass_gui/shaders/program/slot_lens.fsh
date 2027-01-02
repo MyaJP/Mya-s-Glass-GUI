@@ -18,6 +18,7 @@ layout(std140) uniform LensInfo {
     vec4 Rect;  // centre x, y (framebuffer px, bottom-left origin), half width, half height
     vec4 Shape; // corner radius px, px per GUI px, presence 0..1, content magnification (0 = a slider thumb)
     vec4 Grid;  // a slot centre x, y, and the distance between slot centres x, y (px)
+    vec4 Extra; // x = how much the lens is moving, 0..1
 };
 
 out vec4 fragColor;
@@ -132,7 +133,7 @@ void main() {
     vec2 bent = len > 1e-6 ? normalize(mix(n, ellipse / len, OVALIZATION)) : n;
 
     // The contents are touched only while the lens moves (seen in how far it is stretched).
-    float motion = clamp(abs(Rect.z - Rect.w) / (3.0 * u), 0.0, 1.0);
+    float motion = Extra.x;
     float lifted = a * motion;
     float zoom = mix(1.0, Shape.w, lifted);
     float kc = 1.1 * k;

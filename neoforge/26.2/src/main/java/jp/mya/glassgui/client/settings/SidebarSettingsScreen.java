@@ -583,7 +583,7 @@ public class SidebarSettingsScreen extends OptionsSubScreen {
             float cy = itemCentre(i);
             if (all[i] == category || all[i] == hovered) {
                 shape(context, left + 7, cy - pill / 2f, sideWidth - 14, pill, pill / 2f,
-                        all[i] == category ? 0xD73291FF : 0x22FFFFFF, false);
+                        all[i] == category ? 0x52FFFFFF : 0x22FFFFFF, false);
             }
             image(context, all[i].icon, left + 22, cy, icon, WHITE, ICON_TEXTURE);
             text(context, fit(all[i].title.getString(), sideWidth - 43), left + 37, cy - 4, 1f, WHITE);

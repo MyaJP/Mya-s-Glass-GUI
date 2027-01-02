@@ -131,9 +131,13 @@ public abstract class PressableWidgetMixin extends AbstractWidget {
             ci.cancel();
             return;
         }
+        // Buttons are capsules (square ones become circles). Offer rows are a stacked list, so they keep
+        // small corners and the 2px gap; the size test alone would also catch ordinary 98x20 buttons.
+        int glassHeight = height - (offerRow ? 2 : 0);
         ReGlassApi.create(context).fromWidget(this).text(null)
-                .position(getX(), getY() + (tradeRow && !offerRow ? 1 : 0))
-                .size(width, height - (tradeRow ? 2 : 0))
+                .position(getX(), getY())
+                .size(width, glassHeight)
+                .cornerRadius(offerRow ? 6f : 0.5f * Math.min(width, glassHeight))
                 .hover(hovered ? 1f : 0f)
                 .focus(held && isHovered() ? 1f : 0f)
                 .style(WidgetStyle.create().tint(active ? 0xFFFFFFFF : 0xFF000000, active ? 0f : 0.4f))

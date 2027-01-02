@@ -280,7 +280,7 @@ public abstract class DrawContextMixin {
 
         ReGlassApi.create((GuiGraphicsExtractor)(Object) this)
                 .dimensions(x, y, width, height)
-                .cornerRadius(Math.min(6f, Math.min(width, height) * 0.5f))
+                .cornerRadius(Math.min(width, height) * 0.5f)
                 .hover(hovered ? 1f : 0f)
                 .style(WidgetStyle.create()
                         .tint(disabled ? 0x000000 : 0xFFFFFFFF, disabled ? 0.36f : 0f)
